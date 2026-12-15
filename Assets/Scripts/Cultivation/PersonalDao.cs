@@ -34,9 +34,11 @@ if(insight.GetInsight(e.Content)<=0||!insight.Observe(e.Content,"meditation:"+se
 string key=domainId+":"+interpretation;affinity.TryGetValue(key,out float old);affinity[key]=old+.025f;return true;
 }
 internal void RecordDeduction(string domainId,string interpretation){string key=domainId+":"+interpretation;affinity.TryGetValue(key,out float old);affinity[key]=old+.2f;}
+internal void ApplyReinterpretation(string domainId,string interpretation){var e=DomainCatalog.Find(domainId);if(e!=null&&GetComponent<DomainInsight>().ActiveDomain?.id==domainId&&System.Array.IndexOf(e.Interpretations,interpretation)>=0)Interpretation=interpretation;}
 public bool Comprehend(string domainId){
 var e=DomainCatalog.Find(domainId);
 if(e==null||!GetComponent<DomainInsight>().Comprehend(e.Content))return false;
+var sea=GetComponent<SeaOfMemories>();if(sea!=null&&sea.SeedDomain==domainId&&!string.IsNullOrEmpty(sea.SeedInterpretation)){Interpretation=sea.SeedInterpretation;return true;}
 float best=-1;
 foreach(var i in e.Interpretations){affinity.TryGetValue(domainId+":"+i,out float score);if(score>best){best=score;Interpretation=i;}}
 return true;
