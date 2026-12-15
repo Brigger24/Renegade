@@ -5,6 +5,9 @@ namespace Renegade.Cultivation {
 public sealed class PersonalDao:MonoBehaviour {
 private readonly HashSet<string> events=new HashSet<string>();
 private readonly Dictionary<string,float> affinity=new Dictionary<string,float>();
+[System.Serializable] public class SaveData {public string interpretation;public List<string> events=new List<string>();public List<string> keys=new List<string>();public List<float> values=new List<float>();}
+public SaveData Capture(){var s=new SaveData();s.interpretation=Interpretation;s.events.AddRange(events);foreach(var a in affinity){s.keys.Add(a.Key);s.values.Add(a.Value);}return s;}
+public void Restore(SaveData s){if(s==null)return;Interpretation=s.interpretation;events.Clear();affinity.Clear();foreach(var id in s.events)events.Add(id);for(int i=0;i<System.Math.Min(s.keys.Count,s.values.Count);i++)affinity[s.keys[i]]=s.values[i];}
 public string Interpretation {get;private set;}
 public string ActiveDao=>DomainCatalog.Dao(GetComponent<DomainInsight>().ActiveDomain?.id);
 public string PotentialEssence=>DomainCatalog.Essence(GetComponent<DomainInsight>().ActiveDomain?.id);
