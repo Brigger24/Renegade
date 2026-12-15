@@ -24,7 +24,7 @@ namespace Renegade.Cultivation
         }
         public bool Learn(CultivationContent item)
         {
-            if(item==null || Count(item)<1 || progression.CurrentRealm<item.minimumRealm)return false;
+            if(item==null || Count(item)<1 || (int)progression.CurrentRealm<(int)item.minimumRealm)return false;
             if(item.kind!=ContentKind.Recipe && item.kind!=ContentKind.CultivationMethod && item.kind!=ContentKind.CombatTechnique)return false;
             if(!learned.Add(item))return false;
             if(item.kind==ContentKind.CultivationMethod && progression.CurrentRealm==CultivationRealm.Mortal)progression.BeginCultivation();
@@ -33,7 +33,7 @@ namespace Renegade.Cultivation
         public bool Knows(CultivationContent item)=>item!=null && learned.Contains(item);
         public bool Craft(CultivationContent recipe)
         {
-            if(recipe==null || recipe.kind!=ContentKind.Recipe || !Knows(recipe) || progression.CurrentRealm<recipe.minimumRealm || recipe.recipeOutput==null || recipe.recipeOutput.uniqueStoryItem || recipe.outputQuantity<=0 || recipe.ingredients==null || recipe.ingredients.Length==0)return false;
+            if(recipe==null || recipe.kind!=ContentKind.Recipe || !Knows(recipe) || (int)progression.CurrentRealm<(int)recipe.minimumRealm || recipe.recipeOutput==null || recipe.recipeOutput.uniqueStoryItem || recipe.outputQuantity<=0 || recipe.ingredients==null || recipe.ingredients.Length==0)return false;
             var required=new Dictionary<CultivationContent,int>();
             foreach(var ingredient in recipe.ingredients)
             {
@@ -49,7 +49,7 @@ namespace Renegade.Cultivation
         }
         public bool ConsumePill(CultivationContent pill)
         {
-            if(pill==null || pill.kind!=ContentKind.Pill || progression.CurrentRealm<pill.minimumRealm || !Remove(pill))return false;
+            if(pill==null || pill.kind!=ContentKind.Pill || (int)progression.CurrentRealm<(int)pill.minimumRealm || !Remove(pill))return false;
             qi.Restore(Mathf.Max(0,pill.qiRestore));
             progression.AddProgress(Mathf.Max(0,pill.cultivationProgress));
             return true;
