@@ -6,6 +6,7 @@ namespace Renegade.Cultivation
     public sealed class QiResource : MonoBehaviour
     {
         [SerializeField, Min(1f)] private float maximumQi = 100f;
+        [SerializeField, Min(0f)] private float startingQi = 20f;
         [SerializeField, Min(0f)] private float passiveRegenerationPerSecond = 0f;
 
         public float CurrentQi { get; private set; }
@@ -16,7 +17,7 @@ namespace Renegade.Cultivation
         private void Awake()
         {
             maximumQi = Mathf.Max(1f, maximumQi);
-            CurrentQi = maximumQi;
+            CurrentQi = Mathf.Clamp(startingQi, 0f, maximumQi);
             NotifyChanged();
         }
 
