@@ -53,6 +53,9 @@ if(playerInput&&Input.GetKeyDown(KeyCode.G)){if(manifestation.IsManifested)manif
 if(!manifestation.IsManifested){if(aura!=null&&aura.isPlaying)aura.Stop();return;}
 var domain=GetComponent<DomainInsight>().ActiveDomain;
 if(domain==null||!TryEffect(domain.id,out var effect))return;
+var interpretation=GetComponent<PersonalDao>()?.Interpretation;
+if(domain.id=="fire"){switch(interpretation){case "purification":effect=DomainEffect.Cleanse;break;case "rebirth":effect=DomainEffect.Renewal;break;case "warmth":effect=DomainEffect.Barrier;break;case "soul fire":effect=DomainEffect.SoulDrain;break;}}
+if(domain.id=="life_death"&&interpretation=="vitality")effect=DomainEffect.Regrowth;
 if(aura==null){var go=new GameObject("Domain aura");go.transform.SetParent(transform,false);aura=go.AddComponent<ParticleSystem>();}
 var main=aura.main;main.startColor=Color.HSVToRGB((int)effect/35f,.8f,1f);main.startLifetime=1.5f;main.startSpeed=1;main.startSize=.2f;main.maxParticles=300;
 var shape=aura.shape;shape.shapeType=ParticleSystemShapeType.Sphere;shape.radius=manifestation.Radius;
@@ -62,7 +65,7 @@ if(Time.time<nextPulse)return;nextPulse=Time.time+1;
 var seen=new System.Collections.Generic.HashSet<IDomainCombatReceiver>();
 foreach(var hit in Physics.OverlapSphere(transform.position,manifestation.Radius,targets)){
 foreach(var component in hit.GetComponentsInParent<MonoBehaviour>()){
-if(component is IDomainCombatReceiver receiver&&seen.Add(receiver))receiver.ReceiveDomainEffect(effect,1,2,gameObject);
+if(component is IDomainCombatReceiver receiver&&seen.Add(receiver))receiver.ReceiveDomainEffect(effect,1+(GetComponent<SeaOfMemories>()?.SeedDepth??0)*.5f,2,gameObject);
 }}
 }
 private void OnDisable(){if(aura!=null)aura.Stop();}
