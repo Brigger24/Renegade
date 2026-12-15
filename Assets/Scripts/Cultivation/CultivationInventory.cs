@@ -50,6 +50,7 @@ namespace Renegade.Cultivation
         public bool ConsumePill(CultivationContent pill)
         {
             if(pill==null || pill.kind!=ContentKind.Pill || (int)progression.CurrentRealm<(int)pill.minimumRealm || !Remove(pill))return false;
+            pill.ApplyHealing(GetComponent<CultivationInjury>());
             qi.Restore(Mathf.Max(0,pill.qiRestore));
             progression.AddProgress(Mathf.Max(0,pill.cultivationProgress));
             return true;
