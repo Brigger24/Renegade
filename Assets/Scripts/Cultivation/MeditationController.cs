@@ -120,6 +120,7 @@ return Mathf.Lerp(passiveEfficiency,1f,Concentration);
             float absorption = CurrentSite.QiAbsorptionPerSecond
                 * CurrentSite.SpiritualEnergyQuality * cultivationProgression.AbsorptionRate
                 * AbsorptionEfficiency * (GetComponent<CultivationInjury>()?.AbsorptionMultiplier ?? 1f) * deltaTime;
+            absorption = AmbientQiField.Extract(CurrentSite.transform.position, absorption, deltaTime);
             qiResource.Restore(absorption);
             cultivationProgression.AddProgress(absorption);
         }
