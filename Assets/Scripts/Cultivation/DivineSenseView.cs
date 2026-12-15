@@ -20,7 +20,7 @@ GUI.color=Color.white;GUI.Label(new Rect(20,190,350,25),"Divine Sense | Ambient 
 var seen=new System.Collections.Generic.HashSet<CultivationProgression>();
 for(int i=0;i<count;i++){if(detected[i]==null)continue;var target=detected[i].GetComponentInParent<CultivationProgression>();if(target==null||target.gameObject==gameObject||!seen.Add(target))continue;int realm=target.GetComponent<QiConcealment>()?.PerceivedRealm(GetComponent<CultivationProgression>())??QiConcealment.NaturalReading((int)target.CurrentRealm,GetComponent<CultivationProgression>());
 Vector3 p=cam.WorldToScreenPoint(detected[i].bounds.center);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;
-float size=realm<0?65:18+realm*9;GUI.color=realm<0?new Color(.85f,.85f,.9f):Color.HSVToRGB(.58f-realm*.065f,.8f,1);GUI.DrawTexture(new Rect(p.x-size/2,Screen.height-p.y-size/2,size,3),Texture2D.whiteTexture);GUI.Label(new Rect(p.x-70,Screen.height-p.y-30,180,25),realm<0?"Unfathomable cultivation":((CultivationRealm)realm).ToString());}
+QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,Mathf.Clamp(12/p.z,.5f,2));GUI.color=Color.white;GUI.Label(new Rect(p.x-70,Screen.height-p.y-65,220,25),realm<0?"Unfathomable cultivation":((CultivationRealm)realm).ToString());}
 GUI.color=old;
 }
 }}
