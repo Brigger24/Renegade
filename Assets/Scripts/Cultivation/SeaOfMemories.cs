@@ -16,6 +16,9 @@ private Camera outerCamera;
 private bool outerEnabled;
 private Vector2 scroll;
 private readonly List<Transform> orbs=new List<Transform>();
+private readonly List<Transform> insights=new List<Transform>();
+private readonly HashSet<int> selectedInsights=new HashSet<int>();
+private MemoryEnlightenment cinematic;
 private LineRenderer links;
 private GameObject replay;
 private float replayUntil;
@@ -47,11 +50,12 @@ world=new GameObject("Inner world");world.transform.position=new Vector3(0,10000
 outerCamera=Camera.main;if(outerCamera!=null){outerEnabled=outerCamera.enabled;outerCamera.enabled=false;}
 var cam=new GameObject("Inner camera");cam.transform.SetParent(world.transform,false);cam.transform.localPosition=new Vector3(0,3,-12);cam.transform.localRotation=Quaternion.Euler(12,0,0);innerCamera=cam.AddComponent<Camera>();innerCamera.clearFlags=CameraClearFlags.SolidColor;innerCamera.backgroundColor=new Color(.025f,.035f,.09f);innerCamera.farClipPlane=60;
 for(int i=0;i<archive.memories.Count;i++){var orb=GameObject.CreatePrimitive(PrimitiveType.Sphere);orb.name=archive.memories[i].title;orb.transform.SetParent(world.transform,false);float a=i*2.39996f;float radius=3+Mathf.Sqrt(i)*1.5f;orb.transform.localPosition=new Vector3(Mathf.Cos(a)*radius,1.5f,Mathf.Sin(a)*radius);orbs.Add(orb.transform);orb.transform.localScale=Vector3.one*.45f;Destroy(orb.GetComponent<Collider>());}
-var line=new GameObject("Memory connections");line.transform.SetParent(world.transform,false);links=line.AddComponent<LineRenderer>();links.startWidth=.035f;links.endWidth=.035f;links.startColor=Color.cyan;links.endColor=Color.cyan;links.positionCount=0;yaw=0;selected.Clear();return true;}
-public void Exit(){if(world!=null)Destroy(world);world=null;edges.Clear();orbs.Clear();links=null;replay=null;recorded=null;replayIndex=-1;if(outerCamera!=null)outerCamera.enabled=outerEnabled;selected.Clear();}
+var line=new GameObject("Memory connections");line.transform.SetParent(world.transform,false);links=line.AddComponent<LineRenderer>();links.startWidth=.035f;links.endWidth=.035f;links.startColor=Color.cyan;links.endColor=Color.cyan;links.positionCount=0;yaw=0;selected.Clear();selectedInsights.Clear();cinematic=world.AddComponent<MemoryEnlightenment>();BuildInsights();return true;}
+public void Exit(){if(world!=null)Destroy(world);world=null;edges.Clear();orbs.Clear();insights.Clear();selectedInsights.Clear();cinematic=null;links=null;replay=null;recorded=null;replayIndex=-1;if(outerCamera!=null)outerCamera.enabled=outerEnabled;selected.Clear();}
 private void Update(){var med=GetComponent<MeditationController>();if(IsInside&&(med==null||!med.IsMeditating)){Exit();return;}if(playerInput&&Input.GetKeyDown(KeyCode.I)){if(IsInside)Exit();else Enter();}
 if(!IsInside||!playerInput)return;
 if(Input.GetKeyDown(KeyCode.Escape)){Exit();return;}
+if(cinematic!=null&&cinematic.Busy)return;
 if(Input.GetMouseButton(1))yaw+=Input.GetAxis("Mouse X")*3;
 innerCamera.transform.rotation=Quaternion.Euler(12,yaw,0);
 Vector3 forward=Quaternion.Euler(0,yaw,0)*Vector3.forward;
@@ -59,7 +63,7 @@ Vector3 right=Quaternion.Euler(0,yaw,0)*Vector3.right;
 Vector3 p=innerCamera.transform.localPosition+(forward*Input.GetAxisRaw("Vertical")+right*Input.GetAxisRaw("Horizontal"))*4*Time.deltaTime;
 p.y=3;innerCamera.transform.localPosition=Vector3.ClampMagnitude(p,Mathf.Max(18,5+Mathf.Sqrt(orbs.Count)*2));
 if(Input.GetKeyDown(KeyCode.E)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}if(nearest>=0){Replay(nearest);}}
-if(Input.GetKeyDown(KeyCode.F)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}if(nearest>=0)ToggleMemory(nearest);}
+if(Input.GetKeyDown(KeyCode.F)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}int insight=-1;for(int j=0;j<insights.Count;j++){float d=Vector3.Distance(innerCamera.transform.position,insights[j].position);if(d<distance){distance=d;insight=j;}}if(insight>=0)ToggleInsight(insight);else if(nearest>=0)ToggleMemory(nearest);}
 DrawConnections();
 if(replay!=null&&recorded==null&&Time.time>=replayUntil)Destroy(replay);
 }
@@ -79,24 +83,30 @@ private bool Synthesize(string domainId){
 if(!IsInside||HasSynthesis(domainId))return false;
 int count=0;var evidence=new HashSet<string>();foreach(var c in archive.conclusions)if(chosenConclusions.Contains(c)&&c.StartsWith(domainId+":",StringComparison.Ordinal)){count++;foreach(var id in c.Substring(domainId.Length+1).Split('|'))evidence.Add(id);}
 if(count<2||evidence.Count<3)return false;if(archive.syntheses==null)archive.syntheses=new List<string>();archive.syntheses.Add(domainId);Save();return true;}
-private void ToggleMemory(int i){if(selected.Contains(i))selected.Remove(i);else if(selected.Count<3)selected.Add(i);}
+private void ToggleMemory(int i){if(selected.Contains(i))selected.Remove(i);else if(selected.Count+selectedInsights.Count<3)selected.Add(i);}
 private void DrawConnections(){
-var indices=new List<int>(selected);indices.Sort();int n=0;
-for(int a=0;a<indices.Count;a++)for(int b=a+1;b<indices.Count;b++){
+var nodes=new List<Transform>();foreach(int i in selected)nodes.Add(orbs[i]);foreach(int i in selectedInsights)nodes.Add(insights[i]);int n=0;
+for(int a=0;a<nodes.Count;a++)for(int b=a+1;b<nodes.Count;b++){
 if(n>=edges.Count){var node=new GameObject("Proposed connection");node.transform.SetParent(world.transform,false);var line=node.AddComponent<LineRenderer>();line.positionCount=2;line.startWidth=line.endWidth=.035f;line.startColor=line.endColor=Color.cyan;if(connectionMaterial!=null)line.sharedMaterial=connectionMaterial;edges.Add(line);}
-var edge=edges[n++];edge.enabled=true;edge.SetPosition(0,orbs[indices[a]].position);edge.SetPosition(1,orbs[indices[b]].position);}
+var edge=edges[n++];edge.enabled=true;edge.SetPosition(0,nodes[a].position);edge.SetPosition(1,nodes[b].position);}
 for(int i=n;i<edges.Count;i++)edges[i].enabled=false;}
+private void ToggleInsight(int i){if(!selectedInsights.Add(i))selectedInsights.Remove(i);else if(selected.Count+selectedInsights.Count>3)selectedInsights.Remove(i);}
+private void BuildInsights(){for(int i=insights.Count;i<archive.conclusions.Count;i++){var orb=MemoryEnlightenment.Orb(world.transform,new Vector3(Mathf.Cos(i*2.4f)*5,3,Mathf.Sin(i*2.4f)*5),new Color(1,.65f,.12f),.65f);orb.name=archive.conclusions[i];insights.Add(orb);} }
 private void Confirm(){
-if(!IsInside||selected.Count<2||archive.attempts<=0)return;
+if(!IsInside||selected.Count+selectedInsights.Count<2||archive.attempts<=0||cinematic.Busy)return;
 var ids=new List<string>();foreach(int i in selected)ids.Add(archive.memories[i].id);ids.Sort(StringComparer.Ordinal);
+foreach(int i in selectedInsights)ids.Add("conclusion:"+archive.conclusions[i]);ids.Sort(StringComparer.Ordinal);
 string key=string.Join("|",ids)+":"+proposedDomain+":"+proposedInterpretation;
 if(archive.tried.Contains(key)){verdict="This hypothesis has already been examined.";return;}
 archive.tried.Add(key);archive.attempts--;Save();
-bool success=Deduce(proposedDomain,proposedInterpretation);
-if(success){chosenConclusions.Clear();foreach(var c in archive.conclusions)if(c.StartsWith(proposedDomain+":",StringComparison.Ordinal))chosenConclusions.Add(c);bool synthesis=Synthesize(proposedDomain);verdict=synthesis?"Synthesis achieved.": "A meaningful connection was discovered.";}
+var participants=new List<Transform>();foreach(int i in selected)participants.Add(orbs[i]);foreach(int i in selectedInsights)participants.Add(insights[i]);
+bool synthesis=false,success=false;
+if(selectedInsights.Count>=2&&selected.Count==0){chosenConclusions.Clear();foreach(int i in selectedInsights)chosenConclusions.Add(archive.conclusions[i]);synthesis=Synthesize(proposedDomain);success=synthesis;}
+else if(selectedInsights.Count==0)success=Deduce(proposedDomain,proposedInterpretation);
+if(success){verdict=synthesis?"Seed of Dao awakened.":"A new understanding was born.";if(synthesis){archive.theory=proposedDomain;archive.interpretation=proposedInterpretation;}var all=new List<Transform>(orbs);all.AddRange(insights);if(replay!=null)Destroy(replay);recorded=null;cinematic.Begin(participants,all,synthesis,proposedDomain,()=>BuildInsights());}
 else verdict="No coherent new understanding emerged.";
-selected.Clear();Save();}
-private void OnGUI(){if(!IsInside||!playerInput)return;GUILayout.BeginArea(new Rect(15,15,350,Mathf.Max(100,Screen.height-30)),GUI.skin.box);GUILayout.Label("Sea of Memories | WASD move, RMB look, E replay, F connect, I return");if(recorded!=null&&recorded.Controls()&&replayIndex>=0&&!archive.memories[replayIndex].inspected){archive.memories[replayIndex].inspected=true;Save();}
+selected.Clear();selectedInsights.Clear();Save();}
+private void OnGUI(){if(!IsInside||!playerInput||cinematic==null||cinematic.Busy)return;GUILayout.BeginArea(new Rect(15,15,350,Mathf.Max(100,Screen.height-30)),GUI.skin.box);GUILayout.Label("Sea of Memories | WASD move, RMB look, E replay, F connect, I return");if(recorded!=null&&recorded.Controls()&&replayIndex>=0&&!archive.memories[replayIndex].inspected){archive.memories[replayIndex].inspected=true;Save();}
 scroll=GUILayout.BeginScrollView(scroll);for(int i=0;i<archive.memories.Count;i++){if(GUILayout.Button("Replay: "+archive.memories[i].title))Replay(i);
 if(archive.memories[i].distortion>0&&GUILayout.Button($"Restore memory ({archive.memories[i].distortion:P0} distorted, 10 Qi)"))RestoreMemory(i);
 }
@@ -106,8 +116,9 @@ var domains=DomainCatalog.All;var names=new string[domains.Count];for(int j=0;j<
 int oldChoice=domainChoice;domainChoice=GUILayout.SelectionGrid(domainChoice,names,3);if(oldChoice!=domainChoice)interpretationChoice=0;
 var hypothesis=domains[domainChoice];interpretationChoice=GUILayout.SelectionGrid(interpretationChoice,hypothesis.Interpretations,2);
 proposedDomain=hypothesis.Id;proposedInterpretation=hypothesis.Interpretations[interpretationChoice];
-GUI.enabled=archive.attempts>0&&selected.Count>=2;if(GUILayout.Button("Confirm connection"))Confirm();GUI.enabled=true;
-if(GUILayout.Button("Clear connections"))selected.Clear();
+GUI.enabled=archive.attempts>0&&selected.Count+selectedInsights.Count>=2;if(GUILayout.Button("Confirm connection"))Confirm();GUI.enabled=true;
+if(GUILayout.Button("Clear connections")){selected.Clear();selectedInsights.Clear();}
+for(int j=0;j<insights.Count;j++)if(GUILayout.Button((selectedInsights.Contains(j)?"Connected: ":"Understanding: ")+archive.conclusions[j]))ToggleInsight(j);
 GUILayout.Label(verdict);
 GUILayout.Label("Current theory: "+Theory);GUILayout.EndScrollView();if(GUILayout.Button("Return to body"))Exit();GUILayout.EndArea();}
 private void OnDisable()=>Exit();
