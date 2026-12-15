@@ -11,6 +11,7 @@ private float stability;
 private float energy;
 private bool running;
 public bool IsRunning=>running;
+public void Interrupt(){running=false;}
 private CultivationRealm source;
 private void Awake(){progression=GetComponent<CultivationProgression>();}
 private string[] Stages(CultivationRealm realm){
@@ -57,7 +58,7 @@ if(GUI.Button(new Rect(x+15,y+70,155,35),"Channel energy")){energy=Mathf.Clamp01
 if(GUI.Button(new Rect(x+190,y+70,155,35),"Stabilize"))stability=Mathf.Clamp01(stability+.2f);
 if(energy>=1 && stability>=.65f && GUI.Button(new Rect(x+15,y+120,330,35),"Complete stage")){
 index++;energy=0;
-if(index>=stages.Length){running=false;progression.CompleteMajorTrial((CultivationRealm)((int)source+1));}
+if(index>=stages.Length){running=false;if(progression.CompleteMajorTrial((CultivationRealm)((int)source+1)) && source==CultivationRealm.CoreFormation){var sea=GetComponent<SeaOfMemories>();if(sea!=null)GetComponent<NascentSoulProfile>()?.Form(sea.Theory,sea.Interpretation);}}
 }
 }
 }}
