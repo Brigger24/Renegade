@@ -11,10 +11,12 @@ public void Restore(SaveData s){if(s==null)return;Interpretation=s.interpretatio
 public string Interpretation {get;private set;}
 public string ActiveDao=>DomainCatalog.Dao(GetComponent<DomainInsight>().ActiveDomain?.id);
 public string PotentialEssence=>DomainCatalog.Essence(GetComponent<DomainInsight>().ActiveDomain?.id);
-public bool Witness(string eventId,string experience,float weight){
+public bool Witness(string eventId,string experience,float weight){return WitnessInternal(eventId,experience,weight,null);}
+internal bool WitnessSignificant(string eventId,string experience,float weight,string stableSource){return WitnessInternal(eventId,experience,weight,stableSource);}
+private bool WitnessInternal(string eventId,string experience,float weight,string stableSource){
 if(string.IsNullOrWhiteSpace(eventId)||string.IsNullOrWhiteSpace(experience)||weight<=0||float.IsNaN(weight)||float.IsInfinity(weight)||!events.Add(eventId))return false;
 weight=Mathf.Min(weight,.2f);
-GetComponent<SeaOfMemories>()?.Record(eventId,experience,experience);
+var sea=GetComponent<SeaOfMemories>();if(sea!=null&&!sea.RecordExperience(eventId,experience,experience,stableSource,weight))return false;
 foreach(var e in DomainCatalog.All){
 if(System.Array.IndexOf(e.Experiences,experience)<0)continue;
 GetComponent<DomainInsight>().Observe(e.Content,eventId,weight);
@@ -30,6 +32,7 @@ var e=DomainCatalog.Find(domainId);
 var med=GetComponent<MeditationController>();
 if(e==null||med==null||!med.IsMeditating||med.Concentration<.5f||System.Array.IndexOf(e.Interpretations,interpretation)<0||string.IsNullOrWhiteSpace(sessionId))return false;
 var insight=GetComponent<DomainInsight>();
+var sea=GetComponent<SeaOfMemories>();if(sea!=null&&!sea.SpendContemplation(domainId))return false;
 if(insight.GetInsight(e.Content)<=0||!insight.Observe(e.Content,"meditation:"+sessionId,.025f))return false;
 string key=domainId+":"+interpretation;affinity.TryGetValue(key,out float old);affinity[key]=old+.025f;return true;
 }
