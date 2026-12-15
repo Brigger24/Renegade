@@ -66,7 +66,7 @@ namespace Renegade.Cultivation
                 return false;
             }
 
-            if (cultivationProgression.CurrentRealm != CultivationRealm.QiCondensation) return false;
+            if (cultivationProgression.CurrentRealm == CultivationRealm.Mortal) return false;
             CurrentSite = site;
             Concentration = 0f;
             lastDelivery = Time.time;
