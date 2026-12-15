@@ -6,11 +6,12 @@ public sealed class DivineSenseView:MonoBehaviour {
 private bool active;
 private Collider[] detected=new Collider[128];
 private int count;
+private CultivationProgression[] distant=new CultivationProgression[0];
 private float nextScan;
 public bool Active=>active;
 private void Update(){
 if(Input.GetKeyDown(KeyCode.V))active=!active;
-if(active&&Time.time>=nextScan){nextScan=Time.time+.2f;count=Physics.OverlapSphereNonAlloc(transform.position,GetComponent<SpiritualDevelopment>().DivineSenseRadius,detected,detectableLayers);}
+if(active&&Time.time>=nextScan){nextScan=Time.time+.5f;distant=FindObjectsByType<CultivationProgression>(FindObjectsSortMode.None);count=Physics.OverlapSphereNonAlloc(transform.position,GetComponent<SpiritualDevelopment>().DivineSenseRadius,detected,detectableLayers);}
 }
 private void OnGUI(){
 var cam=Camera.main;if(!active||cam==null||GetComponent<SeaOfMemories>()?.IsInside==true)return;
@@ -21,6 +22,7 @@ var seen=new System.Collections.Generic.HashSet<CultivationProgression>();
 for(int i=0;i<count;i++){if(detected[i]==null)continue;var target=detected[i].GetComponentInParent<CultivationProgression>();if(target==null||target.gameObject==gameObject||!seen.Add(target))continue;int realm=target.GetComponent<QiConcealment>()?.PerceivedRealm(GetComponent<CultivationProgression>())??QiConcealment.NaturalReading((int)target.CurrentRealm,GetComponent<CultivationProgression>());
 Vector3 p=cam.WorldToScreenPoint(detected[i].bounds.center);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;
 QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,Mathf.Clamp(12/p.z,.5f,2));GUI.color=Color.white;GUI.Label(new Rect(p.x-70,Screen.height-p.y-65,220,25),realm<0?"Unfathomable cultivation":((CultivationRealm)realm).ToString());}
+foreach(var target in distant){if(target==null||target.gameObject==gameObject||seen.Contains(target))continue;var observer=GetComponent<CultivationProgression>();int realm=target.GetComponent<QiConcealment>()?.PerceivedRealm(observer)??QiConcealment.NaturalReading((int)target.CurrentRealm,observer);float distance=Vector3.Distance(transform.position,target.transform.position);if(distance>QiRealmVisual.DetectionRadius(realm))continue;Vector3 p=cam.WorldToScreenPoint(target.transform.position+Vector3.up);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,Mathf.Clamp(30/p.z,.15f,2));}
 GUI.color=old;
 }
 }}
