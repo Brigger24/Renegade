@@ -17,7 +17,12 @@ namespace Renegade.Cultivation
         [SerializeField, Range(0.01f, 1f)] private float focusPerDelivery = 0.25f;
         private float lastDelivery;
         public float Concentration { get; private set; }
-        public float AbsorptionEfficiency => Mathf.Lerp(passiveEfficiency, 1f, Concentration);
+        public float AbsorptionEfficiency {
+get {
+if(GetComponent<MajorBreakthroughTrial>()?.IsRunning==true)return 0;
+if(GetComponent<SeaOfMemories>()?.IsInside==true)return Mathf.Lerp(.15f,.5f,Mathf.Clamp01((int)cultivationProgression.CurrentRealm/7f));
+return Mathf.Lerp(passiveEfficiency,1f,Concentration);
+}}
 
         public bool IsMeditating { get; private set; }
         public float FlowControl { get; private set; }
@@ -42,7 +47,7 @@ namespace Renegade.Cultivation
         {
             if (!IsMeditating) return;
 
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) && GetComponent<SeaOfMemories>()?.IsInside != true && GetComponent<MajorBreakthroughTrial>()?.IsRunning != true)
             {
                 EndMeditation();
                 return;
@@ -96,7 +101,7 @@ namespace Renegade.Cultivation
         // Called only after a stream has been delivered to the dantian.
         public void RegisterStreamDelivery()
         {
-            if (!IsMeditating) return;
+            if (!IsMeditating || GetComponent<SeaOfMemories>()?.IsInside==true || GetComponent<MajorBreakthroughTrial>()?.IsRunning==true) return;
             Concentration = Mathf.Clamp01(Concentration + focusPerDelivery);
             lastDelivery = Time.time;
         }
