@@ -12,13 +12,12 @@ namespace Renegade.Cultivation
         [SerializeField] private ThirdPersonMotor movementMotor;
 
         [Header("Meditation")]
-        [SerializeField, Min(0f)] private float qiCostPerSecond = 1f;
-        [SerializeField, Min(0f)] private float progressPerSecond = 0.2f;
-        [SerializeField, Range(0f, 1f)] private float startingFlowControl = 0.5f;
-        [SerializeField, Range(0.01f, 0.5f)] private float stableFlowRange = 0.12f;
-        [SerializeField, Min(0f)] private float manualFlowSpeed = 0.45f;
-        [SerializeField, Min(0f)] private float passiveFlowCorrection = 0.12f;
-        [SerializeField, Min(1f)] private float maximumInstability = 100f;
+        [SerializeField, Range(0.01f, 1f)] private float passiveEfficiency = 0.15f;
+        [SerializeField, Min(0f)] private float focusDecayPerSecond = 0.08f;
+        [SerializeField, Range(0.01f, 1f)] private float focusPerDelivery = 0.25f;
+        private float lastDelivery;
+        public float Concentration { get; private set; }
+        public float AbsorptionEfficiency => Mathf.Lerp(passiveEfficiency, 1f, Concentration);
 
         public bool IsMeditating { get; private set; }
         public float FlowControl { get; private set; }
@@ -36,7 +35,7 @@ namespace Renegade.Cultivation
             if (qiResource == null) qiResource = GetComponent<QiResource>();
             if (cultivationProgression == null) cultivationProgression = GetComponent<CultivationProgression>();
             if (movementMotor == null) movementMotor = GetComponent<ThirdPersonMotor>();
-            FlowControl = startingFlowControl;
+            FlowControl = 0f;
         }
 
         private void Update()
@@ -51,15 +50,8 @@ namespace Renegade.Cultivation
 
             float deltaTime = Time.deltaTime;
             SessionElapsedSeconds += deltaTime;
-            UpdateFlowControl(deltaTime);
+            UpdateConcentration(deltaTime);
             UpdateCultivation(deltaTime);
-
-            if (Instability >= maximumInstability)
-            {
-                Debug.LogWarning("Meditation ended: spiritual energy became unstable.", this);
-                EndMeditation();
-                return;
-            }
 
             MeditationUpdated?.Invoke(this);
         }
@@ -74,8 +66,11 @@ namespace Renegade.Cultivation
                 return false;
             }
 
+            if (cultivationProgression.CurrentRealm != CultivationRealm.QiCondensation) return false;
             CurrentSite = site;
-            FlowControl = startingFlowControl;
+            Concentration = 0f;
+            lastDelivery = Time.time;
+            FlowControl = 0f;
             FlowQuality = 0f;
             Instability = 0f;
             SessionElapsedSeconds = 0f;
@@ -98,56 +93,29 @@ namespace Renegade.Cultivation
             MeditationEnded?.Invoke();
         }
 
-        private void UpdateFlowControl(float deltaTime)
+        // Called only after a stream has been delivered to the dantian.
+        public void RegisterStreamDelivery()
         {
-            bool manualInput = false;
+            if (!IsMeditating) return;
+            Concentration = Mathf.Clamp01(Concentration + focusPerDelivery);
+            lastDelivery = Time.time;
+        }
 
-            if (Input.GetKey(KeyCode.Q))
-            {
-                FlowControl -= manualFlowSpeed * deltaTime;
-                manualInput = true;
-            }
-
-            if (Input.GetKey(KeyCode.E))
-            {
-                FlowControl += manualFlowSpeed * deltaTime;
-                manualInput = true;
-            }
-
-            FlowControl = Mathf.Clamp01(FlowControl);
-
-            if (!manualInput)
-            {
-                FlowControl = Mathf.MoveTowards(
-                    FlowControl, CurrentSite.PreferredFlow, passiveFlowCorrection * deltaTime);
-            }
-
-            float distance = Mathf.Abs(FlowControl - CurrentSite.PreferredFlow);
-            float normalizedDistance = stableFlowRange <= 0f
-                ? 1f : Mathf.Clamp01(distance / stableFlowRange);
-            FlowQuality = 1f - normalizedDistance;
+        private void UpdateConcentration(float deltaTime)
+        {
+            if (Time.time - lastDelivery > cultivationProgression.FocusGraceSeconds)
+                Concentration = Mathf.MoveTowards(Concentration, 0f, focusDecayPerSecond * deltaTime);
+            FlowControl = Concentration;
+            FlowQuality = Concentration;
         }
 
         private void UpdateCultivation(float deltaTime)
         {
-            float environmentQuality = CurrentSite.SpiritualEnergyQuality;
             float absorption = CurrentSite.QiAbsorptionPerSecond
-                * environmentQuality * (0.7f + FlowQuality * 0.3f);
-
-            qiResource.Restore(absorption * deltaTime);
-
-            float instabilityGain = (1f - FlowQuality) * (1f + (1f - CurrentSite.Stability) * 2f);
-            float instabilityRecovery = FlowQuality * CurrentSite.Stability * 1.5f;
-            Instability = Mathf.Clamp(
-                Instability + (instabilityGain - instabilityRecovery) * deltaTime,
-                0f, maximumInstability);
-
-            if (qiResource.TrySpend(qiCostPerSecond * deltaTime))
-            {
-                float progressGain = progressPerSecond * environmentQuality
-                    * (0.5f + FlowQuality * 0.5f);
-                cultivationProgression.AddProgress(progressGain * deltaTime);
-            }
+                * CurrentSite.SpiritualEnergyQuality * cultivationProgression.AbsorptionRate
+                * AbsorptionEfficiency * deltaTime;
+            qiResource.Restore(absorption);
+            cultivationProgression.AddProgress(absorption);
         }
 
         private void OnDisable()
