@@ -58,6 +58,7 @@ if(aura==null){var go=new GameObject("Domain aura");go.transform.SetParent(trans
 var main=aura.main;main.startColor=Color.HSVToRGB((int)effect/35f,.8f,1f);main.startLifetime=1.5f;main.startSpeed=1;main.startSize=.2f;main.maxParticles=300;
 var shape=aura.shape;shape.shapeType=ParticleSystemShapeType.Sphere;shape.radius=manifestation.Radius;
 var emission=aura.emission;emission.rateOverTime=60;
+DomainVisualProfile.Apply(aura,domain.id,effect,manifestation.Radius);
 if(!aura.isPlaying)aura.Play();
 if(Time.time<nextPulse)return;nextPulse=Time.time+1;
 var seen=new System.Collections.Generic.HashSet<IDomainCombatReceiver>();
