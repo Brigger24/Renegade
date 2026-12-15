@@ -14,6 +14,7 @@ public string PotentialEssence=>DomainCatalog.Essence(GetComponent<DomainInsight
 public bool Witness(string eventId,string experience,float weight){
 if(string.IsNullOrWhiteSpace(eventId)||string.IsNullOrWhiteSpace(experience)||weight<=0||float.IsNaN(weight)||float.IsInfinity(weight)||!events.Add(eventId))return false;
 weight=Mathf.Min(weight,.2f);
+GetComponent<SeaOfMemories>()?.Record(eventId,experience,experience);
 foreach(var e in DomainCatalog.All){
 if(System.Array.IndexOf(e.Experiences,experience)<0)continue;
 GetComponent<DomainInsight>().Observe(e.Content,eventId,weight);
@@ -32,6 +33,7 @@ var insight=GetComponent<DomainInsight>();
 if(insight.GetInsight(e.Content)<=0||!insight.Observe(e.Content,"meditation:"+sessionId,.025f))return false;
 string key=domainId+":"+interpretation;affinity.TryGetValue(key,out float old);affinity[key]=old+.025f;return true;
 }
+internal void RecordDeduction(string domainId,string interpretation){string key=domainId+":"+interpretation;affinity.TryGetValue(key,out float old);affinity[key]=old+.2f;}
 public bool Comprehend(string domainId){
 var e=DomainCatalog.Find(domainId);
 if(e==null||!GetComponent<DomainInsight>().Comprehend(e.Content))return false;
