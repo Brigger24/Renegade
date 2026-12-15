@@ -41,6 +41,7 @@ namespace Renegade.Cultivation
                 Cursor.visible = true;
                 for(int i=0;i<streams.Length;i++) Spawn(i);
             }
+            if(GetComponent<SeaOfMemories>()?.IsInside==true || GetComponent<MajorBreakthroughTrial>()?.IsRunning==true){grabbed=-1;return;}
             Vector2 mouse = new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
             if(Input.GetMouseButtonDown(0))
             {
@@ -62,7 +63,7 @@ namespace Renegade.Cultivation
 
         private void OnGUI()
         {
-            if(!active || !meditation.IsMeditating || pixel==null) return;
+            if(!active || !meditation.IsMeditating || pixel==null || GetComponent<SeaOfMemories>()?.IsInside==true || GetComponent<MajorBreakthroughTrial>()?.IsRunning==true) return;
             float focus=meditation.Concentration;
             Color old=GUI.color;
             for(int i=0;i<streams.Length;i++)
