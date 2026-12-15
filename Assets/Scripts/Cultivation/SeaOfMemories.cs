@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Renegade.Cultivation {
 [RequireComponent(typeof(PersonalDao),typeof(CultivationProgression))]
 public sealed class SeaOfMemories:MonoBehaviour {
-[Serializable] public class Memory {public string id,tag,title;public bool inspected;}
+[Serializable] public class Memory {public string id,tag,title;public bool inspected;public float distortion;}
 [Serializable] public class Archive {public List<Memory> memories=new List<Memory>();public List<string> conclusions=new List<string>();public string theory,interpretation;public List<string> syntheses=new List<string>();}
 [SerializeField] private string persistentId;
 [SerializeField] private bool playerInput=true;
@@ -22,6 +22,9 @@ private float replayUntil;
 private float yaw;
 private RecordedMemoryPlayer recorded;
 private int replayIndex=-1;
+private readonly HashSet<string> chosenConclusions=new HashSet<string>();
+public void DistortMemories(float amount){if(amount<=0||float.IsNaN(amount))return;foreach(var m in archive.memories)m.distortion=Mathf.Clamp01(m.distortion+amount);Save();}
+public bool RestoreMemory(int i){if(!IsInside||i<0||i>=archive.memories.Count||archive.memories[i].distortion<=0)return false;var qi=GetComponent<QiResource>();if(qi==null||!qi.TrySpend(10))return false;archive.memories[i].distortion=Mathf.Max(0,archive.memories[i].distortion-.2f);Save();return true;}
 public bool HasSynthesis(string domainId)=>archive.syntheses!=null&&archive.syntheses.Contains(domainId);
 [SerializeField] private MemoryReplayDefinition[] replayDefinitions;
 public string Interpretation=>archive.interpretation;
@@ -57,23 +60,26 @@ if(replay!=null&&recorded==null&&Time.time>=replayUntil)Destroy(replay);
 private void Replay(int i){
 if(replay!=null)Destroy(replay);recorded=null;replayIndex=i;
 var clip=GetComponent<MemoryRecorder>()?.Load(archive.memories[i].id);
-if(clip!=null&&clip.frames.Count>=2){replay=new GameObject("Recorded memory");replay.transform.SetParent(world.transform,false);replay.transform.position=orbs[i].position+Vector3.up*2;recorded=replay.AddComponent<RecordedMemoryPlayer>();recorded.Open(clip);return;}
+if(clip!=null&&clip.frames.Count>=2){replay=new GameObject("Recorded memory");replay.transform.SetParent(world.transform,false);replay.transform.position=orbs[i].position+Vector3.up*2;recorded=replay.AddComponent<RecordedMemoryPlayer>();recorded.Clarity=1-archive.memories[i].distortion;recorded.Open(clip);return;}
 if(replayDefinitions==null)return;
 foreach(var def in replayDefinitions){if(def==null||def.prefab==null||def.experienceTag!=archive.memories[i].tag)continue;replay=Instantiate(def.prefab,orbs[i].position+Vector3.up*2,Quaternion.identity,world.transform);replayUntil=Time.time+Mathf.Max(1,def.duration);break;}
 }
-public bool Supports(string domainId){var e=DomainCatalog.Find(domainId);if(e==null||selected.Count<2)return false;var tags=new HashSet<string>();foreach(int i in selected){if(i<0||i>=archive.memories.Count||!archive.memories[i].inspected)return false;var t=archive.memories[i].tag;if(Array.IndexOf(e.Experiences,t)>=0)tags.Add(t);}return tags.Count>=2;}
+public bool Supports(string domainId){var e=DomainCatalog.Find(domainId);if(e==null||selected.Count<2)return false;var tags=new HashSet<string>();foreach(int i in selected){if(i<0||i>=archive.memories.Count||archive.memories[i].distortion>=.6f||!archive.memories[i].inspected)return false;var t=archive.memories[i].tag;if(Array.IndexOf(e.Experiences,t)>=0)tags.Add(t);}return tags.Count>=2;}
 public bool Deduce(string domainId,string interpretation){
 if(!IsInside||!Supports(domainId))return false;var e=DomainCatalog.Find(domainId);if(Array.IndexOf(e.Interpretations,interpretation)<0)return false;
 var ids=new List<string>();foreach(int i in selected)if(Array.IndexOf(e.Experiences,archive.memories[i].tag)>=0)ids.Add(archive.memories[i].id);ids.Sort(StringComparer.Ordinal);string key=domainId+":"+string.Join("|",ids);if(archive.conclusions.Contains(key))return false;
 archive.conclusions.Add(key);archive.theory=domainId;archive.interpretation=interpretation;GetComponent<DomainInsight>().Observe(e.Content,"deduction:"+key,.2f);GetComponent<PersonalDao>().RecordDeduction(domainId,interpretation);Save();GetComponent<DaoPractice>()?.Save();return true;}
 public bool Synthesize(string domainId){
 if(!IsInside||HasSynthesis(domainId))return false;
-int count=0;var evidence=new HashSet<string>();foreach(var c in archive.conclusions)if(c.StartsWith(domainId+":",StringComparison.Ordinal)){count++;foreach(var id in c.Substring(domainId.Length+1).Split('|'))evidence.Add(id);}
+int count=0;var evidence=new HashSet<string>();foreach(var c in archive.conclusions)if(chosenConclusions.Contains(c)&&c.StartsWith(domainId+":",StringComparison.Ordinal)){count++;foreach(var id in c.Substring(domainId.Length+1).Split('|'))evidence.Add(id);}
 if(count<2||evidence.Count<3)return false;if(archive.syntheses==null)archive.syntheses=new List<string>();archive.syntheses.Add(domainId);Save();return true;}
 private void OnGUI(){if(!IsInside||!playerInput)return;GUILayout.BeginArea(new Rect(15,15,350,Mathf.Max(100,Screen.height-30)),GUI.skin.box);GUILayout.Label("Sea of Memories | WASD move, RMB look, E inspect, I return");if(recorded!=null&&recorded.Controls()&&replayIndex>=0&&!archive.memories[replayIndex].inspected){archive.memories[replayIndex].inspected=true;Save();}
 scroll=GUILayout.BeginScrollView(scroll);for(int i=0;i<archive.memories.Count;i++){if(GUILayout.Button("Replay: "+archive.memories[i].title))Replay(i);
+if(archive.memories[i].distortion>0&&GUILayout.Button($"Restore memory ({archive.memories[i].distortion:P0} distorted, 10 Qi)"))RestoreMemory(i);
 bool old=selected.Contains(i);bool now=GUILayout.Toggle(old,archive.memories[i].title+" ("+archive.memories[i].tag+")");if(now)selected.Add(i);else selected.Remove(i);}
 foreach(var e in DomainCatalog.All)if(Supports(e.Id)){GUILayout.Label(e.Name);foreach(var interpretation in e.Interpretations)if(GUILayout.Button(interpretation))Deduce(e.Id,interpretation);}
+GUILayout.Label("Deduction tree: select conclusions");
+foreach(var c in archive.conclusions){bool old=chosenConclusions.Contains(c);bool now=GUILayout.Toggle(old,c);if(now)chosenConclusions.Add(c);else chosenConclusions.Remove(c);}
 foreach(var e in DomainCatalog.All)if(!HasSynthesis(e.Id)&&archive.conclusions.Exists(c=>c.StartsWith(e.Id+":",StringComparison.Ordinal))&&GUILayout.Button("Synthesize "+e.Name))Synthesize(e.Id);
 GUILayout.Label("Current theory: "+Theory);GUILayout.EndScrollView();if(GUILayout.Button("Return to body"))Exit();GUILayout.EndArea();}
 private void OnDisable()=>Exit();
