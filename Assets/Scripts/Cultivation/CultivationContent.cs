@@ -24,6 +24,9 @@ namespace Renegade.Cultivation
         public CultivationContent recipeOutput;
         [Min(1)] public int outputQuantity=1;
         public bool uniqueStoryItem;
+        [Range(0,1)] public float healBody, healMeridian, healCore, healSoul;
+        public bool IsHealing => healBody>0 || healMeridian>0 || healCore>0 || healSoul>0;
+        public void ApplyHealing(CultivationInjury injury){if(injury==null)return;injury.Heal(InjuryKind.Body,healBody);injury.Heal(InjuryKind.Meridian,healMeridian);injury.Heal(InjuryKind.Core,healCore);injury.Heal(InjuryKind.Soul,healSoul);}
     }
 
     [Serializable]
