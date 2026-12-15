@@ -5,54 +5,59 @@ namespace Renegade.Cultivation
 {
     public sealed class CultivationProgression : MonoBehaviour
     {
+        private static readonly float[] Requirements = {100,200,400,700,1200,2000,3500,5500,9000,14000,22000,35000,55000,90000,150000};
+        private static readonly float[] Rates = {1,1.4f,2,3,4,5,7,9,12,16,21,28,38,50,65};
         [SerializeField] private CultivationRealm currentRealm = CultivationRealm.Mortal;
-        [SerializeField, Min(1f)] private float progressRequiredForBreakthrough = 100f;
-
+        [SerializeField, Range(1,15)] private int condensationLevel = 1;
         public CultivationRealm CurrentRealm => currentRealm;
+        public int CondensationLevel => currentRealm == CultivationRealm.QiCondensation ? condensationLevel : 0;
         public float CurrentProgress { get; private set; }
-        public float RequiredProgress => progressRequiredForBreakthrough;
-        public float NormalizedProgress => progressRequiredForBreakthrough <= 0f
-            ? 0f : Mathf.Clamp01(CurrentProgress / progressRequiredForBreakthrough);
-        public bool CanAttemptBreakthrough => CurrentProgress >= progressRequiredForBreakthrough;
-
-        public event Action<float, float> ProgressChanged;
+        public float RequiredProgress => currentRealm == CultivationRealm.QiCondensation ? Requirements[condensationLevel-1] : float.PositiveInfinity;
+        public float NormalizedProgress => Mathf.Clamp01(CurrentProgress / RequiredProgress);
+        public bool CanAttemptBreakthrough => currentRealm == CultivationRealm.QiCondensation && CurrentProgress >= RequiredProgress;
+        public float AbsorptionRate => currentRealm == CultivationRealm.QiCondensation ? Rates[condensationLevel-1] : 0f;
+        public float FocusGraceSeconds => 2f + condensationLevel;
+        public event Action<float,float> ProgressChanged;
         public event Action<CultivationRealm> RealmChanged;
+        public event Action<int> LevelChanged;
 
         private void Awake()
         {
-            progressRequiredForBreakthrough = Mathf.Max(1f, progressRequiredForBreakthrough);
+            condensationLevel = Mathf.Clamp(condensationLevel,1,15);
             NotifyProgressChanged();
+        }
+
+        // Called by a future technique-learning interaction.
+        public bool BeginCultivation()
+        {
+            if (currentRealm != CultivationRealm.Mortal) return false;
+            currentRealm = CultivationRealm.QiCondensation;
+            condensationLevel = 1;
+            CurrentProgress = 0;
+            RealmChanged?.Invoke(currentRealm);
+            LevelChanged?.Invoke(condensationLevel);
+            NotifyProgressChanged();
+            return true;
         }
 
         public void AddProgress(float amount)
         {
-            if (amount <= 0f || CanAttemptBreakthrough)
-                return;
-
-            CurrentProgress = Mathf.Min(progressRequiredForBreakthrough, CurrentProgress + amount);
+            if (currentRealm != CultivationRealm.QiCondensation || amount <= 0 || float.IsNaN(amount)) return;
+            CurrentProgress = Mathf.Min(RequiredProgress, CurrentProgress + amount);
             NotifyProgressChanged();
         }
 
-        // Temporary prototype transition; a proper breakthrough trial will replace this.
+        // Only minor condensation barriers are implemented. Major trials remain locked.
         public bool CompletePrototypeBreakthrough()
         {
-            if (!CanAttemptBreakthrough)
-                return false;
-
-            int nextRealm = (int)currentRealm + 1;
-            if (!Enum.IsDefined(typeof(CultivationRealm), nextRealm))
-                return false;
-
-            currentRealm = (CultivationRealm)nextRealm;
-            CurrentProgress = 0f;
+            if (!CanAttemptBreakthrough || condensationLevel >= 15) return false;
+            condensationLevel++;
+            CurrentProgress = 0;
+            LevelChanged?.Invoke(condensationLevel);
             NotifyProgressChanged();
-            RealmChanged?.Invoke(currentRealm);
             return true;
         }
 
-        private void NotifyProgressChanged()
-        {
-            ProgressChanged?.Invoke(CurrentProgress, progressRequiredForBreakthrough);
-        }
+        private void NotifyProgressChanged() => ProgressChanged?.Invoke(CurrentProgress, RequiredProgress);
     }
 }
