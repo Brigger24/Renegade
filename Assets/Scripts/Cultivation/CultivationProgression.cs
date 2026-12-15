@@ -12,10 +12,10 @@ namespace Renegade.Cultivation
         public CultivationRealm CurrentRealm => currentRealm;
         public int CondensationLevel => currentRealm == CultivationRealm.QiCondensation ? condensationLevel : 0;
         public float CurrentProgress { get; private set; }
-        public float RequiredProgress => currentRealm == CultivationRealm.QiCondensation ? Requirements[condensationLevel-1] : float.PositiveInfinity;
+        public float RequiredProgress => currentRealm == CultivationRealm.QiCondensation ? Requirements[condensationLevel-1] : (int)currentRealm > 1 && (int)currentRealm < 7 ? 500000f * Mathf.Pow(20f, (int)currentRealm-2) : float.PositiveInfinity;
         public float NormalizedProgress => Mathf.Clamp01(CurrentProgress / RequiredProgress);
-        public bool CanAttemptBreakthrough => currentRealm == CultivationRealm.QiCondensation && CurrentProgress >= RequiredProgress;
-        public float AbsorptionRate => currentRealm == CultivationRealm.QiCondensation ? Rates[condensationLevel-1] : 0f;
+        public bool CanAttemptBreakthrough => !float.IsInfinity(RequiredProgress) && CurrentProgress >= RequiredProgress;
+        public float AbsorptionRate => currentRealm == CultivationRealm.QiCondensation ? Rates[condensationLevel-1] : (int)currentRealm >= 2 ? 200f * Mathf.Pow(10f,(int)currentRealm-2) : 0f;
         public float FocusGraceSeconds => 2f + condensationLevel;
         public event Action<float,float> ProgressChanged;
         public event Action<CultivationRealm> RealmChanged;
@@ -42,7 +42,7 @@ namespace Renegade.Cultivation
 
         public void AddProgress(float amount)
         {
-            if (currentRealm != CultivationRealm.QiCondensation || amount <= 0 || float.IsNaN(amount)) return;
+            if (float.IsInfinity(RequiredProgress) || amount <= 0 || float.IsNaN(amount)) return;
             CurrentProgress = Mathf.Min(RequiredProgress, CurrentProgress + amount);
             NotifyProgressChanged();
         }
@@ -50,7 +50,7 @@ namespace Renegade.Cultivation
         // Only minor condensation barriers are implemented. Major trials remain locked.
         public bool CompletePrototypeBreakthrough()
         {
-            if (!CanAttemptBreakthrough || condensationLevel >= 15) return false;
+            if (currentRealm != CultivationRealm.QiCondensation || !CanAttemptBreakthrough || condensationLevel >= 15) return false;
             condensationLevel++;
             CurrentProgress = 0;
             LevelChanged?.Invoke(condensationLevel);
@@ -61,7 +61,7 @@ namespace Renegade.Cultivation
         // Major realm transitions must be authorized by a completed trial.
         internal bool CompleteMajorTrial(CultivationRealm target)
         {
-            if (currentRealm != CultivationRealm.QiCondensation || condensationLevel != 15 || !CanAttemptBreakthrough || target != CultivationRealm.FoundationEstablishment) return false;
+            if (!CanAttemptBreakthrough || (int)target != (int)currentRealm + 1 || (currentRealm == CultivationRealm.QiCondensation && condensationLevel != 15)) return false;
             currentRealm = target;
             CurrentProgress = 0;
             RealmChanged?.Invoke(currentRealm);
