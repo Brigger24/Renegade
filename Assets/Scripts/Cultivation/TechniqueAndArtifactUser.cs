@@ -14,10 +14,11 @@ namespace Renegade.Cultivation
         {
             if(technique==null || technique.kind!=ContentKind.CombatTechnique || !GetComponent<CultivationInventory>().Knows(technique) || (int)GetComponent<CultivationProgression>().CurrentRealm<(int)technique.minimumRealm)return false;
             if(readyAt.TryGetValue(technique,out float time) && Time.time<time)return false;
-            if(TechniqueActivated==null)return false;
+            if(TechniqueActivated==null && (!technique.IsHealing || GetComponent<CultivationInjury>()==null))return false;
             if(!GetComponent<QiResource>().TrySpend(Mathf.Max(0,technique.qiCost)))return false;
             readyAt[technique]=Time.time+Mathf.Max(0,technique.cooldown);
-            TechniqueActivated.Invoke(technique);
+            technique.ApplyHealing(GetComponent<CultivationInjury>());
+            TechniqueActivated?.Invoke(technique);
             return true;
         }
         public bool Equip(CultivationContent artifact)
