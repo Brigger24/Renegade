@@ -1,6 +1,5 @@
 namespace Renegade.Cultivation
 {
-    // Provisional identifiers. Verify canon names and ordering before content lock.
     public enum CultivationRealm
     {
         Mortal = 0,
@@ -8,6 +7,8 @@ namespace Renegade.Cultivation
         FoundationEstablishment = 2,
         CoreFormation = 3,
         NascentSoul = 4,
-        SoulFormation = 5
+        SoulFormation = 5,
+        SoulTransformation = 6,
+        Ascendant = 7
     }
 }
