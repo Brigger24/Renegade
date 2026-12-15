@@ -12,7 +12,7 @@ namespace Renegade.Cultivation
         [SerializeField, Range(0f, 1f)] private float preferredFlow = 0.5f;
 
         public string SiteName => siteName;
-        public float QiAbsorptionPerSecond => qiAbsorptionPerSecond;
+        public float QiAbsorptionPerSecond => qiAbsorptionPerSecond * AmbientQiField.Sample(transform.position);
         public float SpiritualEnergyQuality => spiritualEnergyQuality;
         public float Stability => stability;
         public float PreferredFlow => preferredFlow;
