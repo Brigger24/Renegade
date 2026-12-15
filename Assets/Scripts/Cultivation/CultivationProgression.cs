@@ -58,6 +58,17 @@ namespace Renegade.Cultivation
             return true;
         }
 
+        // Major realm transitions must be authorized by a completed trial.
+        internal bool CompleteMajorTrial(CultivationRealm target)
+        {
+            if (currentRealm != CultivationRealm.QiCondensation || condensationLevel != 15 || !CanAttemptBreakthrough || target != CultivationRealm.FoundationEstablishment) return false;
+            currentRealm = target;
+            CurrentProgress = 0;
+            RealmChanged?.Invoke(currentRealm);
+            NotifyProgressChanged();
+            return true;
+        }
+
         private void NotifyProgressChanged() => ProgressChanged?.Invoke(CurrentProgress, RequiredProgress);
     }
 }
