@@ -56,8 +56,8 @@ bool known=false;foreach(var e in DomainCatalog.All)if(Array.IndexOf(e.Experienc
 bool significant=!IsInside&&known&&weight>=.12f&&!string.IsNullOrWhiteSpace(source)&&!archive.rewardedSources.Contains(source);
 archive.memories.Add(new Memory{id=id,tag=tag,title=title,significant=significant});
 if(significant){archive.rewardedSources.Add(source);
-if(HasSeed&&!archive.depthTags.Contains(tag)){archive.depthTags.Add(tag);archive.depthCredits=Mathf.Min(10,archive.depthCredits+1);}
-if(archive.attempts<3&&!archive.recoveryTags.Contains(tag)){archive.recoveryTags.Add(tag);archive.freshExperiences++;if(archive.freshExperiences>=3){archive.attempts++;archive.freshExperiences=0;}}
+if(HasSeed&&Array.IndexOf(DomainCatalog.Find(SeedDomain).Experiences,tag)>=0&&!archive.depthTags.Contains(source)){archive.depthTags.Add(source);archive.depthCredits=Mathf.Min(10,archive.depthCredits+1);}
+if(archive.attempts<3&&!archive.recoveryTags.Contains(tag)){archive.recoveryTags.Add(tag);archive.freshExperiences++;if(archive.freshExperiences>=3){archive.attempts++;archive.freshExperiences=0;archive.recoveryTags.Clear();}}
 }
 GetComponent<MemoryRecorder>()?.Capture(id,tag);Save();return significant;}
 private int FreshSignificantCount(){int count=0;for(int i=archive.seedMemoryCount;i<archive.memories.Count;i++)if(archive.memories[i].significant)count++;return count;}
