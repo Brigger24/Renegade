@@ -36,7 +36,7 @@ var p=GetComponent<CultivationProgression>();var realm=p.CurrentRealm;
 state.body=Mathf.Clamp01(state.body+severity*.5f);
 state.meridian=Mathf.Clamp01(state.meridian+severity*.8f);
 if((int)realm>=3)state.core=Mathf.Clamp01(state.core+severity);
-if((int)realm>=4)state.soul=Mathf.Clamp01(state.soul+severity*.8f);
+if((int)realm>=4){state.soul=Mathf.Clamp01(state.soul+severity*.8f);GetComponent<SeaOfMemories>()?.DistortMemories(severity*.4f);}
 p.LoseProgress(Mathf.Min(.75f,severity*.5f));
 if(state.core>=1||state.soul>=1||state.meridian>=1){p.Regress();state.core=Mathf.Min(.8f,state.core);state.soul=Mathf.Min(.8f,state.soul);state.meridian=Mathf.Min(.8f,state.meridian);}
 Save();}
