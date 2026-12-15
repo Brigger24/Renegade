@@ -24,6 +24,7 @@ namespace Renegade.Cultivation
         public bool Comprehend(CultivationContent domain)
         {
             if(domain==null || domain.kind!=ContentKind.Domain || GetInsight(domain)<1 || ActiveDomain!=null || (int)GetComponent<CultivationProgression>().CurrentRealm<(int)domain.minimumRealm)return false;
+            var sea=GetComponent<SeaOfMemories>();if(sea!=null&&!sea.HasSynthesis(domain.id))return false;
             ActiveDomain=domain; return true;
         }
     }
