@@ -24,7 +24,7 @@ case CultivationRealm.SoulTransformation:return new[]{"Integrate domain","Stabil
 default:return null;
 }}
 public bool Begin(){
-if(running || !progression.CanAttemptBreakthrough)return false;
+if(running || GetComponent<CultivationInjury>()?.IsHealing==true || !progression.CanAttemptBreakthrough)return false;
 source=progression.CurrentRealm; stages=Stages(source); if(stages==null)return false;
 var sea=GetComponent<SeaOfMemories>();
 if(source==CultivationRealm.CoreFormation && (sea==null || !sea.HasTheory))return false;
@@ -42,7 +42,7 @@ if(!running)return;
 if(Input.GetKeyDown(KeyCode.Escape)){running=false;return;}
 if(progression.CurrentRealm!=source){running=false;return;}
 stability=Mathf.Clamp01(stability-Time.deltaTime*.035f);
-if(stability<=0)running=false;
+if(stability<=0){running=false;GetComponent<CultivationInjury>()?.ApplyBacklash(.35f);}
 }
 private void OnGUI(){
 var med=GetComponent<MeditationController>();
