@@ -14,7 +14,7 @@ namespace Renegade.Cultivation
         public float CurrentProgress { get; private set; }
         public float RequiredProgress => currentRealm == CultivationRealm.QiCondensation ? Requirements[condensationLevel-1] : (int)currentRealm > 1 && (int)currentRealm < 7 ? 500000f * Mathf.Pow(20f, (int)currentRealm-2) : float.PositiveInfinity;
         public float NormalizedProgress => Mathf.Clamp01(CurrentProgress / RequiredProgress);
-        public bool CanAttemptBreakthrough => !float.IsInfinity(RequiredProgress) && CurrentProgress >= RequiredProgress;
+        public bool CanAttemptBreakthrough => (GetComponent<CultivationInjury>()?.CanBreakthrough ?? true) && !float.IsInfinity(RequiredProgress) && CurrentProgress >= RequiredProgress;
         public float AbsorptionRate => currentRealm == CultivationRealm.QiCondensation ? Rates[condensationLevel-1] : (int)currentRealm >= 2 ? 200f * Mathf.Pow(10f,(int)currentRealm-2) : 0f;
         public float FocusGraceSeconds => 2f + condensationLevel;
         public event Action<float,float> ProgressChanged;
@@ -69,6 +69,13 @@ namespace Renegade.Cultivation
             return true;
         }
 
+        internal void LoseProgress(float fraction){CurrentProgress*=1-Mathf.Clamp01(fraction);NotifyProgressChanged();}
+        internal void Regress(){
+            CurrentProgress=0;
+            if(currentRealm==CultivationRealm.QiCondensation){if(condensationLevel>1)condensationLevel--;else currentRealm=CultivationRealm.Mortal;}
+            else if(currentRealm!=CultivationRealm.Mortal){currentRealm=(CultivationRealm)((int)currentRealm-1);if(currentRealm==CultivationRealm.QiCondensation)condensationLevel=15;}
+            RealmChanged?.Invoke(currentRealm);LevelChanged?.Invoke(CondensationLevel);NotifyProgressChanged();
+        }
         private void NotifyProgressChanged() => ProgressChanged?.Invoke(CurrentProgress, RequiredProgress);
     }
 }
