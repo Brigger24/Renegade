@@ -10,6 +10,7 @@ private int index;
 private float stability;
 private float energy;
 private bool running;
+public bool IsRunning=>running;
 private CultivationRealm source;
 private void Awake(){progression=GetComponent<CultivationProgression>();}
 private string[] Stages(CultivationRealm realm){
@@ -24,6 +25,9 @@ default:return null;
 public bool Begin(){
 if(running || !progression.CanAttemptBreakthrough)return false;
 source=progression.CurrentRealm; stages=Stages(source); if(stages==null)return false;
+var sea=GetComponent<SeaOfMemories>();
+if(source==CultivationRealm.CoreFormation && (sea==null || !sea.HasTheory))return false;
+if(sea!=null && sea.IsInside)sea.Exit();
 var domain=GetComponent<DomainInsight>();
 if((int)source>=4 && (domain==null || domain.ActiveDomain==null))return false;
 if(source==CultivationRealm.SoulFormation){
@@ -42,7 +46,7 @@ if(stability<=0)running=false;
 private void OnGUI(){
 var med=GetComponent<MeditationController>();
 if(!running){
-if((int)progression.CurrentRealm>=2 && progression.CanAttemptBreakthrough && (med==null || !med.IsMeditating))
+if((int)progression.CurrentRealm>=2 && progression.CanAttemptBreakthrough && (med==null || !med.IsMeditating || GetComponent<SeaOfMemories>()?.IsInside==true))
 if(GUI.Button(new Rect(20,140,260,35),"Attempt major breakthrough"))Begin();
 return;
 }
