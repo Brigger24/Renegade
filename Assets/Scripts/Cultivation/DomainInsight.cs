@@ -21,6 +21,7 @@ namespace Renegade.Cultivation
             insight[domain]=Mathf.Clamp01(GetInsight(domain)+amount);
             return true;
         }
+        internal void ApplyReconstruction(string id){var entry=DomainCatalog.Find(id);if(entry!=null&&GetComponent<CultivationProgression>().CurrentRealm==CultivationRealm.Ascendant&&GetInsight(entry.Content)>=1)ActiveDomain=entry.Content;}
         public bool Comprehend(CultivationContent domain)
         {
             if(domain==null || domain.kind!=ContentKind.Domain || GetInsight(domain)<1 || ActiveDomain!=null || (int)GetComponent<CultivationProgression>().CurrentRealm<(int)domain.minimumRealm)return false;
