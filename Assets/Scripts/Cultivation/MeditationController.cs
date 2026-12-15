@@ -116,6 +116,7 @@ return Mathf.Lerp(passiveEfficiency,1f,Concentration);
 
         private void UpdateCultivation(float deltaTime)
         {
+            if(GetComponent<CultivationInjury>()?.IsHealing==true)return;
             float absorption = CurrentSite.QiAbsorptionPerSecond
                 * CurrentSite.SpiritualEnergyQuality * cultivationProgression.AbsorptionRate
                 * AbsorptionEfficiency * (GetComponent<CultivationInjury>()?.AbsorptionMultiplier ?? 1f) * deltaTime;
