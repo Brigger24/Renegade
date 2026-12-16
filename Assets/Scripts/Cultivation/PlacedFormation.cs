@@ -9,13 +9,24 @@ public float Remaining{get;private set;}
 private float fuelTime;
 private int creatorRank=1;
 private int creatorRealm,creatorFaction;
+private double bornYear;
+public double Age=>System.Math.Max(0,(WorldCultivationClock.Instance?.Year??bornYear)-bornYear);
+public float Stability=>Mathf.Max(.25f,1f-(float)(Age/(10000d*creatorRank)));
+public bool IsAutonomous=>Autonomous;
+public bool IsDisarmed=>disabledByAnalysis;
+public int CreatorRealm=>creatorRealm;
+public int CreatorFaction=>creatorFaction;
+public event System.Action OwnershipChanged;
+public void RestoreState(CultivationInventory owner,float energy,double birth,bool disabled){Owner=owner;Remaining=Mathf.Clamp(energy,0,MaxEnergy);bornYear=birth;disabledByAnalysis=disabled;}
+internal bool TakeControl(RestrictionAnalysis session,CultivationInventory actor){if(!Autonomous||session==null||actor==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;Owner=actor;creatorFaction=actor.GetComponent<DomainCombatBody>()?.Faction??0;actor.GetComponent<RestrictionMastery>()?.RewardAnalysis(Blueprint.kind,creatorRank);OwnershipChanged?.Invoke();return true;}
+
 private bool disabledByAnalysis;
 public event System.Action AnalysisCompleted;
 private bool Autonomous=>Blueprint!=null&&Blueprint.pureQiRestriction&&Blueprint.autonomousRestriction;
 private float MaxEnergy=>Blueprint.capacity*(1+.1f*(creatorRank-1));
 public static PlacedFormation Ancient(FormationBlueprint plan,Vector3 position,int rank,int realm,int faction){
 if(plan==null||!plan.pureQiRestriction||!plan.autonomousRestriction)return null;
-var g=new GameObject("Ancient restriction "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.creatorRank=Mathf.Clamp(rank,1,8);f.creatorRealm=Mathf.Clamp(realm,0,7);f.creatorFaction=faction;f.Remaining=f.MaxEnergy;f.fuelTime=float.PositiveInfinity;return f;}
+var g=new GameObject("Ancient restriction "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.bornYear=WorldCultivationClock.Instance?.Year??0;f.creatorRank=Mathf.Clamp(rank,1,8);f.creatorRealm=Mathf.Clamp(realm,0,7);f.creatorFaction=faction;f.Remaining=f.MaxEnergy;f.fuelTime=float.PositiveInfinity;return f;}
 private bool Hostile(DomainCombatBody target)=>target!=null&&(Owner!=null?Owner.GetComponent<DomainCombatBody>()?.IsHostileTo(target)==true:Autonomous&&target.Faction!=creatorFaction);
 
 private bool triggered;
@@ -55,11 +66,11 @@ var costs=new Dictionary<CultivationContent,int>{{plan.fuel,1}};
 foreach(var i in plan.materials){if(i.item==null||i.quantity<=0)return null;costs.TryGetValue(i.item,out int n);if(n>int.MaxValue-i.quantity)return null;costs[i.item]=n+i.quantity;}
 foreach(var i in costs)if(owner.Count(i.Key)<i.Value)return null;
 foreach(var i in costs)owner.Remove(i.Key,i.Value);}
-var g=new GameObject((plan.pureQiRestriction?"Restriction ":"Formation ")+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.creatorRealm=(int)owner.GetComponent<CultivationProgression>().CurrentRealm;f.creatorFaction=owner.GetComponent<DomainCombatBody>()?.Faction??0;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.pureQiRestriction?float.PositiveInfinity:plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);return f;}
+var g=new GameObject((plan.pureQiRestriction?"Restriction ":"Formation ")+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.creatorRealm=(int)owner.GetComponent<CultivationProgression>().CurrentRealm;f.creatorFaction=owner.GetComponent<DomainCombatBody>()?.Faction??0;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.pureQiRestriction?float.PositiveInfinity:plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);if(f.Autonomous)owner.GetComponent<RestrictionArchive>()?.Track(f);return f;}
 private void OnEnable()=>all.Add(this);
 private void OnDisable()=>all.Remove(this);
 private float nextPulse;
-private void Update(){if(Autonomous&&!disabledByAnalysis){float demand=Mathf.Min(Mathf.Max(0,MaxEnergy-Remaining),Blueprint.ambientRechargeRate*Time.deltaTime);if(demand>0)Remaining+=AmbientQiField.Extract(transform.position,demand,Time.deltaTime);}if(Active&&Blueprint.pureQiRestriction&&!Autonomous){var qi=Owner==null?null:Owner.GetComponent<QiResource>();if(qi==null||!qi.TrySpend(Mathf.Max(.1f,Blueprint.upkeepQiPerSecond)*Time.deltaTime)){Remaining=0;Destroy(gameObject);return;}}fuelTime=Mathf.Max(0,fuelTime-Time.deltaTime);if(!Active||(!Autonomous&&Owner==null)||Time.time<nextPulse)return;
+private void Update(){if(Autonomous&&!disabledByAnalysis){float demand=Mathf.Min(Mathf.Max(0,MaxEnergy-Remaining),Blueprint.ambientRechargeRate*Stability*Time.deltaTime);if(demand>0)Remaining+=AmbientQiField.Extract(transform.position,demand,Time.deltaTime);}if(Active&&Blueprint.pureQiRestriction&&!Autonomous){var qi=Owner==null?null:Owner.GetComponent<QiResource>();if(qi==null||!qi.TrySpend(Mathf.Max(.1f,Blueprint.upkeepQiPerSecond)*Time.deltaTime)){Remaining=0;Destroy(gameObject);return;}}fuelTime=Mathf.Max(0,fuelTime-Time.deltaTime);if(!Active||(!Autonomous&&Owner==null)||Time.time<nextPulse)return;
 var kind=Blueprint.kind;if(kind!=FormationKind.Binding&&kind!=FormationKind.SwordArray&&kind!=FormationKind.LightningTrap&&kind!=FormationKind.FlameArray&&kind!=FormationKind.SoulSeal)return;
 var source=Owner==null?null:Owner.GetComponent<DomainCombatBody>();if(source==null&&!Autonomous)return;
 nextPulse=Time.time+Mathf.Max(.2f,Blueprint.pulseInterval);
@@ -71,7 +82,7 @@ Remaining-=cost;triggered=true;discovered.Add(target.gameObject.GetInstanceID())
 int ownerRealm=Autonomous?creatorRealm:(int)Owner.GetComponent<CultivationProgression>().CurrentRealm;
 var targetProgress=target.GetComponent<CultivationProgression>();int targetRealm=targetProgress==null?0:(int)targetProgress.CurrentRealm;
 float resistance=Mathf.Pow(.5f,Mathf.Max(0,targetRealm-ownerRealm));
-float strength=Mathf.Max(1,Blueprint.power)*resistance*(1+.1f*(creatorRank-1));
+float strength=Mathf.Max(1,Blueprint.power)*resistance*(1+.1f*(creatorRank-1))*Stability;
 float duration=Mathf.Max(.2f,Blueprint.pulseInterval)*1.1f*resistance;
 switch(kind){
 case FormationKind.Binding:target.ApplyRestriction(duration,resistance>=.5f,true);break;
