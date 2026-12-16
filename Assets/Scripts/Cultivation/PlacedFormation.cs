@@ -17,7 +17,29 @@ foreach(var i in costs)owner.Remove(i.Key,i.Value);
 var g=new GameObject("Formation "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.Remaining=plan.capacity;f.fuelTime=plan.secondsPerFuel;return f;}
 private void OnEnable()=>all.Add(this);
 private void OnDisable()=>all.Remove(this);
-private void Update(){fuelTime=Mathf.Max(0,fuelTime-Time.deltaTime);}
+private float nextPulse;
+private void Update(){fuelTime=Mathf.Max(0,fuelTime-Time.deltaTime);if(!Active||Owner==null||Time.time<nextPulse)return;
+var kind=Blueprint.kind;if(kind!=FormationKind.Binding&&kind!=FormationKind.SwordArray&&kind!=FormationKind.LightningTrap&&kind!=FormationKind.FlameArray&&kind!=FormationKind.SoulSeal)return;
+var source=Owner.GetComponent<DomainCombatBody>();if(source==null)return;
+nextPulse=Time.time+Mathf.Max(.2f,Blueprint.pulseInterval);
+var seen=new HashSet<DomainCombatBody>();
+foreach(var hit in Physics.OverlapSphere(transform.position,Blueprint.radius,Blueprint.targets)){
+var target=hit.GetComponentInParent<DomainCombatBody>();if(target==null||target.Health<=0||!source.IsHostileTo(target)||!seen.Add(target))continue;
+float cost=Mathf.Max(.1f,Blueprint.energyPerTarget);if(Remaining<cost)break;
+Remaining-=cost;
+int ownerRealm=(int)Owner.GetComponent<CultivationProgression>().CurrentRealm;
+var targetProgress=target.GetComponent<CultivationProgression>();int targetRealm=targetProgress==null?0:(int)targetProgress.CurrentRealm;
+float resistance=Mathf.Pow(.5f,Mathf.Max(0,targetRealm-ownerRealm));
+float strength=Mathf.Max(1,Blueprint.power)*resistance;
+float duration=Mathf.Max(.2f,Blueprint.pulseInterval)*1.1f*resistance;
+switch(kind){
+case FormationKind.Binding:target.ApplyRestriction(duration,resistance>=.5f,true);break;
+case FormationKind.SoulSeal:target.ApplyRestriction(duration,false,true);target.GetComponent<CultivationInjury>()?.ApplyBacklash(.015f*resistance);break;
+case FormationKind.SwordArray:target.Damage(strength);break;
+case FormationKind.LightningTrap:target.Damage(strength);target.ApplyRestriction(duration*.4f,resistance>=.5f,false);break;
+case FormationKind.FlameArray:target.Damage(strength*.75f);target.ReceiveDomainEffect(DomainEffect.Burn,strength*.1f,duration,source.gameObject);break;
+}
+}}
 public bool Refuel(CultivationInventory owner){if(owner!=Owner||Blueprint==null||Vector3.Distance(owner.transform.position,transform.position)>5||!owner.Remove(Blueprint.fuel))return false;fuelTime+=Blueprint.secondsPerFuel;return true;}
 private bool Covers(CultivationInventory owner,Vector3 p)=>Active&&Owner==owner&&Vector3.Distance(p,transform.position)<=Blueprint.radius;
 public static bool Has(CultivationInventory owner,Vector3 p,FormationKind kind){foreach(var f in all)if(f.Covers(owner,p)&&f.Blueprint.kind==kind)return true;return false;}
