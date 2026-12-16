@@ -7,6 +7,10 @@ private static readonly HashSet<DomainClash> all=new HashSet<DomainClash>();
 private DomainManifestation domain;
 private DomainCombatBody body;
 private float nextPulse, recoveryUntil;
+private LineRenderer boundary;
+private Material material;
+private void LateUpdate(){if(!domain.IsManifested){if(boundary!=null)boundary.enabled=false;return;}if(boundary==null){var shader=Shader.Find("Sprites/Default");if(shader==null)return;var g=new GameObject("Domain clash boundary");g.transform.SetParent(transform,false);boundary=g.AddComponent<LineRenderer>();material=new Material(shader);boundary.sharedMaterial=material;boundary.useWorldSpace=false;boundary.loop=true;boundary.positionCount=80;boundary.widthMultiplier=.08f;}boundary.enabled=true;boundary.startColor=boundary.endColor=Color.Lerp(Color.red,Color.cyan,Integrity);for(int i=0;i<80;i++){float a=i*Mathf.PI*2/80;float r=domain.Radius*(.8f+.2f*Integrity);boundary.SetPosition(i,new Vector3(Mathf.Cos(a)*r,.2f+Mathf.Sin(a*8+Time.time*4)*Mathf.Min(.4f,Pressure*.1f),Mathf.Sin(a)*r));}}
+private void OnDestroy(){if(material!=null)Destroy(material);}
 public float Integrity{get;private set;}=1;
 public float Pressure{get;private set;}
 public float Power=>Mathf.Pow(1.7f,(int)GetComponent<CultivationProgression>().CurrentRealm-5)*(1+Mathf.Max(0,GetComponent<SeaOfMemories>()?.SeedDepth??0))*(GetComponent<CultivationInjury>()?.SoulMultiplier??1);
