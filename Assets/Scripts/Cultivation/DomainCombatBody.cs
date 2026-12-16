@@ -3,6 +3,7 @@ using UnityEngine;
 namespace Renegade.Cultivation {
 public sealed class DomainCombatBody:MonoBehaviour,IDomainCombatReceiver {
 [SerializeField] private int faction;
+public int Faction=>faction;
 [SerializeField,Min(1)] private float maximumHealth=100;
 public float Health{get;private set;}
 private class Status {public float strength,end;}
