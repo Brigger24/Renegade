@@ -10,6 +10,7 @@ public float Radius=>radius;
 public event Action<CultivationContent,bool> ManifestationChanged;
 public bool Activate(){
 var d=GetComponent<DomainInsight>().ActiveDomain;
+if(GetComponent<DomainClash>()?.CanManifest==false)return false;
 if(IsManifested||d==null||(int)GetComponent<CultivationProgression>().CurrentRealm<(int)CultivationRealm.SoulFormation)return false;
 if(GetComponent<DomainCombatBody>()?.CanUseTechnique==false)return false;
 IsManifested=true;ManifestationChanged?.Invoke(d,true);return true;
