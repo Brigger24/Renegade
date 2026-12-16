@@ -26,7 +26,7 @@ private bool Autonomous=>Blueprint!=null&&Blueprint.pureQiRestriction&&Blueprint
 private float MaxEnergy=>Blueprint.capacity*(1+.1f*(creatorRank-1));
 public static PlacedFormation Ancient(FormationBlueprint plan,Vector3 position,int rank,int realm,int faction){
 if(plan==null||!plan.pureQiRestriction||!plan.autonomousRestriction)return null;
-var g=new GameObject("Ancient restriction "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.bornYear=WorldCultivationClock.Instance?.Year??0;f.creatorRank=Mathf.Clamp(rank,1,8);f.creatorRealm=Mathf.Clamp(realm,0,7);f.creatorFaction=faction;f.Remaining=f.MaxEnergy;f.fuelTime=float.PositiveInfinity;return f;}
+var g=new GameObject("Ancient restriction "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();g.AddComponent<RestrictionVisual>();f.Blueprint=plan;f.bornYear=WorldCultivationClock.Instance?.Year??0;f.creatorRank=Mathf.Clamp(rank,1,8);f.creatorRealm=Mathf.Clamp(realm,0,7);f.creatorFaction=faction;f.Remaining=f.MaxEnergy;f.fuelTime=float.PositiveInfinity;return f;}
 private bool Hostile(DomainCombatBody target)=>target!=null&&(Owner!=null?Owner.GetComponent<DomainCombatBody>()?.IsHostileTo(target)==true:Autonomous&&target.Faction!=creatorFaction);
 
 private bool triggered;
@@ -66,7 +66,7 @@ var costs=new Dictionary<CultivationContent,int>{{plan.fuel,1}};
 foreach(var i in plan.materials){if(i.item==null||i.quantity<=0)return null;costs.TryGetValue(i.item,out int n);if(n>int.MaxValue-i.quantity)return null;costs[i.item]=n+i.quantity;}
 foreach(var i in costs)if(owner.Count(i.Key)<i.Value)return null;
 foreach(var i in costs)owner.Remove(i.Key,i.Value);}
-var g=new GameObject((plan.pureQiRestriction?"Restriction ":"Formation ")+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.creatorRealm=(int)owner.GetComponent<CultivationProgression>().CurrentRealm;f.creatorFaction=owner.GetComponent<DomainCombatBody>()?.Faction??0;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.pureQiRestriction?float.PositiveInfinity:plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);if(f.Autonomous)owner.GetComponent<RestrictionArchive>()?.Track(f);return f;}
+var g=new GameObject((plan.pureQiRestriction?"Restriction ":"Formation ")+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();g.AddComponent<RestrictionVisual>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.creatorRealm=(int)owner.GetComponent<CultivationProgression>().CurrentRealm;f.creatorFaction=owner.GetComponent<DomainCombatBody>()?.Faction??0;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.pureQiRestriction?float.PositiveInfinity:plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);if(f.Autonomous)owner.GetComponent<RestrictionArchive>()?.Track(f);return f;}
 private void OnEnable()=>all.Add(this);
 private void OnDisable()=>all.Remove(this);
 private float nextPulse;
