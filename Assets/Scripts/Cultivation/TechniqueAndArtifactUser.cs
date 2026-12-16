@@ -12,6 +12,7 @@ namespace Renegade.Cultivation
         public event Action<CultivationContent> TechniqueActivated;
         public bool Activate(CultivationContent technique)
         {
+            if(GetComponent<DomainCombatBody>()?.CanUseTechnique==false)return false;
             if(technique==null || technique.kind!=ContentKind.CombatTechnique || !GetComponent<CultivationInventory>().Knows(technique) || (int)GetComponent<CultivationProgression>().CurrentRealm<(int)technique.minimumRealm)return false;
             if(readyAt.TryGetValue(technique,out float time) && Time.time<time)return false;
             if(TechniqueActivated==null && (!technique.IsHealing || GetComponent<CultivationInjury>()==null))return false;
