@@ -13,7 +13,7 @@ public float MovementMultiplier=>Has(DomainEffect.Freeze)||Has(DomainEffect.Slee
 public bool CanUseTechnique=>!Has(DomainEffect.Silence)&&!Has(DomainEffect.Suppression)&&!Has(DomainEffect.Sleep);
 public float AttackMultiplier=>Mathf.Max(.1f,1+.2f*Power(DomainEffect.Resolve)+.2f*Power(DomainEffect.PainPower)-.15f*Power(DomainEffect.Pressure));
 private void Awake(){Health=maximumHealth;}
-public void Damage(float amount){if(amount<=0||float.IsNaN(amount)||Health<=0)return;float actual=amount/(1+.3f*(Power(DomainEffect.Armor)+Power(DomainEffect.Barrier)+Power(DomainEffect.Endurance)));Health=Mathf.Max(0,Health-actual);GetComponent<CultivationInjury>()?.ReceiveAttack(actual);}
+public void Damage(float amount){if(amount<=0||float.IsNaN(amount)||Health<=0)return;float actual=amount/(1+.3f*(Power(DomainEffect.Armor)+Power(DomainEffect.Barrier)+Power(DomainEffect.Endurance)));actual=PlacedFormation.Absorb(GetComponent<CultivationInventory>(),transform.position,actual);if(actual<=0)return;Health=Mathf.Max(0,Health-actual);GetComponent<CultivationInjury>()?.ReceiveAttack(actual);}
 public void Heal(float amount){if(Health>0&&amount>0)Health=Mathf.Min(maximumHealth,Health+amount);}
 public void ReceiveDomainEffect(DomainEffect effect,float strength,float duration,GameObject caster){
 if(Health<=0||caster==null||strength<=0||duration<=0)return;
