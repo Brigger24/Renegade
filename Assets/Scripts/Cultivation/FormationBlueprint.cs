@@ -4,6 +4,10 @@ public enum FormationKind {Protection,Concealment,Alarm,Binding,QiGathering,Swor
 [CreateAssetMenu(menuName="Renegade/Formation")]
 public sealed class FormationBlueprint:ScriptableObject {
 public FormationKind kind;
+public bool pureQiRestriction;
+[Min(1)] public float creationQi=25;
+[Min(.1f)] public float upkeepQiPerSecond=.5f;
+[Min(1)] public float castRange=15;
 public CultivationRealm minimumRealm;
 public CultivationContent manual,fuel;
 public Ingredient[] materials;
