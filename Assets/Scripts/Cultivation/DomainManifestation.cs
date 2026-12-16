@@ -11,10 +11,11 @@ public event Action<CultivationContent,bool> ManifestationChanged;
 public bool Activate(){
 var d=GetComponent<DomainInsight>().ActiveDomain;
 if(IsManifested||d==null||(int)GetComponent<CultivationProgression>().CurrentRealm<(int)CultivationRealm.SoulFormation)return false;
+if(GetComponent<DomainCombatBody>()?.CanUseTechnique==false)return false;
 IsManifested=true;ManifestationChanged?.Invoke(d,true);return true;
 }
 public void Deactivate(){if(!IsManifested)return;IsManifested=false;ManifestationChanged?.Invoke(GetComponent<DomainInsight>().ActiveDomain,false);}
-private void Update(){if(IsManifested&&!GetComponent<QiResource>().TrySpend(qiPerSecond*Time.deltaTime))Deactivate();}
+private void Update(){if(IsManifested&&GetComponent<DomainCombatBody>()?.Health<=0){Deactivate();return;}if(IsManifested&&!GetComponent<QiResource>().TrySpend(qiPerSecond*Time.deltaTime))Deactivate();}
 private void OnDisable()=>Deactivate();
 private void OnDrawGizmos(){if(IsManifested){Gizmos.color=Color.cyan;Gizmos.DrawWireSphere(transform.position,radius);}}
 }}
