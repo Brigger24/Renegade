@@ -58,7 +58,7 @@ namespace Renegade.Player
             }
 
             float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
-            controller.Move(direction * speed * Time.deltaTime);
+            controller.Move(direction * speed * (GetComponent<Renegade.Cultivation.DomainCombatBody>()?.MovementMultiplier ?? 1f) * Time.deltaTime);
         }
 
         private void ApplyGravity()
@@ -72,7 +72,7 @@ namespace Renegade.Player
 
         private void TryJump()
         {
-            if (controller.isGrounded && Input.GetButtonDown("Jump"))
+            if (GetComponent<Renegade.Cultivation.DomainCombatBody>()?.IsBound != true && controller.isGrounded && Input.GetButtonDown("Jump"))
                 verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
     }
