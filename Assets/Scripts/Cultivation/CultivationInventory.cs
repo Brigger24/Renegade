@@ -22,6 +22,7 @@ namespace Renegade.Cultivation
             if(item==null || count<=0 || Count(item)<count)return false;
             items[item]=Count(item)-count; return true;
         }
+        public void TransferAllTo(CultivationInventory destination){if(destination==null||destination==this)return;foreach(var entry in new Dictionary<CultivationContent,int>(items))if(entry.Value>0&&destination.Add(entry.Key,entry.Value))Remove(entry.Key,entry.Value);}
         public bool Learn(CultivationContent item)
         {
             if(item==null || Count(item)<1 || (int)progression.CurrentRealm<(int)item.minimumRealm)return false;
