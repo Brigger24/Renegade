@@ -5,6 +5,9 @@ public enum FormationKind {Protection,Concealment,Alarm,Binding,QiGathering,Swor
 public sealed class FormationBlueprint:ScriptableObject {
 public FormationKind kind;
 public bool pureQiRestriction;
+public bool autonomousRestriction;
+[Min(1)] public float autonomousCreationQi=80;
+[Min(.01f)] public float ambientRechargeRate=2;
 [Min(1)] public float creationQi=25;
 [Min(.1f)] public float upkeepQiPerSecond=.5f;
 [Min(1)] public float castRange=15;
