@@ -27,7 +27,9 @@ private float MaxEnergy=>Blueprint.capacity*(1+.1f*(creatorRank-1));
 public static PlacedFormation Ancient(FormationBlueprint plan,Vector3 position,int rank,int realm,int faction){
 if(plan==null||!plan.pureQiRestriction||!plan.autonomousRestriction)return null;
 var g=new GameObject("Ancient restriction "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();g.AddComponent<RestrictionVisual>();f.Blueprint=plan;f.bornYear=WorldCultivationClock.Instance?.Year??0;f.creatorRank=Mathf.Clamp(rank,1,8);f.creatorRealm=Mathf.Clamp(realm,0,7);f.creatorFaction=faction;f.Remaining=f.MaxEnergy;f.fuelTime=float.PositiveInfinity;return f;}
-private bool Hostile(DomainCombatBody target)=>target!=null&&(Owner!=null?Owner.GetComponent<DomainCombatBody>()?.IsHostileTo(target)==true:Autonomous&&target.Faction!=creatorFaction);
+private readonly Dictionary<int,float> safeUntil=new Dictionary<int,float>();
+internal bool OpenPassage(RestrictionAnalysis session,CultivationInventory actor){if(actor==null||session==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;safeUntil[actor.gameObject.GetInstanceID()]=Time.time+30;return true;}
+private bool Hostile(DomainCombatBody target)=>target!=null&&(!safeUntil.TryGetValue(target.gameObject.GetInstanceID(),out float until)||Time.time>=until)&&(Owner!=null?Owner.GetComponent<DomainCombatBody>()?.IsHostileTo(target)==true:Autonomous&&target.Faction!=creatorFaction);
 
 private bool triggered;
 private readonly HashSet<int> discovered=new HashSet<int>();
@@ -54,7 +56,7 @@ public bool Disarm(CultivationInventory actor)=>actor!=null&&actor.GetComponent<
 
 public bool Active=>Blueprint!=null&&!disabledByAnalysis&&Remaining>0&&fuelTime>0;
 public static PlacedFormation Build(CultivationInventory owner,FormationBlueprint plan,Vector3 position){
-if(owner==null||plan==null||plan.manual==null||!owner.Knows(plan.manual)||Vector3.Distance(owner.transform.position,position)>(plan.pureQiRestriction?plan.castRange:5)||(int)owner.GetComponent<CultivationProgression>().CurrentRealm<(int)plan.minimumRealm)return null;
+if(owner==null||plan==null||(!(plan.manual!=null&&owner.Knows(plan.manual))&&!(plan.pureQiRestriction&&owner.GetComponent<RestrictionKnowledge>()?.Knows(plan)==true))||Vector3.Distance(owner.transform.position,position)>(plan.pureQiRestriction?plan.castRange:5)||(int)owner.GetComponent<CultivationProgression>().CurrentRealm<(int)plan.minimumRealm)return null;
 int rank=RestrictionMastery.Of(owner);
 if(plan.pureQiRestriction&&plan.autonomousRestriction&&rank<4)return null;
 if(rank<RestrictionMastery.Required(plan.kind))return null;
