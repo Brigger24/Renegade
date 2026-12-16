@@ -23,10 +23,13 @@ int realm=(int)(observer.GetComponent<CultivationProgression>()?.CurrentRealm??C
 int ownerRealm=(int)(Owner.GetComponent<CultivationProgression>()?.CurrentRealm??CultivationRealm.Mortal);
 return RestrictionMastery.Of(observer)+realm>=creatorRank+ownerRealm+2;
 }
-public static IEnumerable<PlacedFormation> Detected(Component observer,bool divineSense){foreach(var f in all)if(f.CanDetect(observer,divineSense))yield owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);return f;}
+public static IEnumerable<PlacedFormation> Detected(Component observer,bool divineSense){foreach(var f in all)if(f.CanDetect(observer,divineSense))yield return f;}
 public static bool ThreatAhead(DomainCombatBody observer,Vector3 position){foreach(var f in all){if(!f.Active||f.Owner==null||!observer.IsHostileTo(f.Owner.GetComponent<DomainCombatBody>())||!f.Offensive||!f.CanDetect(observer,true))continue;if(Vector3.Distance(position,f.transform.position)<=f.Blueprint.radius+.5f)return true;}return false;}
 private bool Offensive=>Blueprint!=null&&(Blueprint.kind==FormationKind.Binding||Blueprint.kind==FormationKind.SwordArray||Blueprint.kind==FormationKind.LightningTrap||Blueprint.kind==FormationKind.FlameArray||Blueprint.kind==FormationKind.SoulSeal);
-public bool Disarm(CultivationInventory actor){if(actor==null||actor==Owner||RestrictionMastery.Of(actor)<5||!CanDetect(actor,true)||Vector3.Distance(actor.transform.position,transform.position)>3||RestrictionMastery.Of(actor)<creatorRank)return false;Remaining=0;actor.GetComponent<RestrictionMastery>()?.Practice(Blueprint.kind,35);return true;}
+public int Complexity=>creatorRank;
+internal bool FinishAnalysis(RestrictionAnalysis session,CultivationInventory actor){if(session==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;Remaining=0;actor.GetComponent<RestrictionMastery>()?.RewardAnalysis(Blueprint.kind,creatorRank);return true;}
+public bool CanAnalyze(CultivationInventory actor)=>actor!=null&&actor!=Owner&&Active&&Vector3.Distance(actor.transform.position,transform.position)<=Blueprint.radius+3&&CanDetect(actor,true);
+public bool Disarm(CultivationInventory actor)=>actor!=null&&actor.GetComponent<RestrictionAnalysis>()?.Begin(this)==true;
 
 public bool Active=>Blueprint!=null&&Remaining>0&&fuelTime>0;
 public static PlacedFormation Build(CultivationInventory owner,FormationBlueprint plan,Vector3 position){
@@ -39,7 +42,7 @@ var costs=new Dictionary<CultivationContent,int>{{plan.fuel,1}};
 foreach(var i in plan.materials){if(i.item==null||i.quantity<=0)return null;costs.TryGetValue(i.item,out int n);if(n>int.MaxValue-i.quantity)return null;costs[i.item]=n+i.quantity;}
 foreach(var i in costs)if(owner.Count(i.Key)<i.Value)return null;
 foreach(var i in costs)owner.Remove(i.Key,i.Value);
-var g=new GameObject("Formation "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.secondsPerFuel;return f;}
+var g=new GameObject("Formation "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);return f;}
 private void OnEnable()=>all.Add(this);
 private void OnDisable()=>all.Remove(this);
 private float nextPulse;
