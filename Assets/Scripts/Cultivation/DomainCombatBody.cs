@@ -9,8 +9,12 @@ private class Status {public float strength,end;}
 private readonly Dictionary<DomainEffect,Status> statuses=new Dictionary<DomainEffect,Status>();
 public bool Has(DomainEffect e)=>statuses.TryGetValue(e,out var s)&&s.end>Time.time;
 private float Power(DomainEffect e)=>Has(e)?statuses[e].strength:0;
-public float MovementMultiplier=>Has(DomainEffect.Freeze)||Has(DomainEffect.Sleep)?0:Mathf.Clamp(1+.2f*Power(DomainEffect.Haste)-.2f*Power(DomainEffect.Slow)-.1f*Power(DomainEffect.Fear),.15f,2);
-public bool CanUseTechnique=>!Has(DomainEffect.Silence)&&!Has(DomainEffect.Suppression)&&!Has(DomainEffect.Sleep);
+private float boundUntil,sealedUntil;
+public bool IsBound=>Time.time<boundUntil;
+public bool IsHostileTo(DomainCombatBody other)=>other!=null&&other!=this&&other.faction!=faction;
+public void ApplyRestriction(float duration,bool bind,bool seal){if(Health<=0||duration<=0)return;if(bind)boundUntil=Mathf.Max(boundUntil,Time.time+duration);if(seal)sealedUntil=Mathf.Max(sealedUntil,Time.time+duration);}
+public float MovementMultiplier=>IsBound||Has(DomainEffect.Freeze)||Has(DomainEffect.Sleep)?0:Mathf.Clamp(1+.2f*Power(DomainEffect.Haste)-.2f*Power(DomainEffect.Slow)-.1f*Power(DomainEffect.Fear),.15f,2);
+public bool CanUseTechnique=>Time.time>=sealedUntil&&!Has(DomainEffect.Silence)&&!Has(DomainEffect.Suppression)&&!Has(DomainEffect.Sleep);
 public float AttackMultiplier=>Mathf.Max(.1f,1+.2f*Power(DomainEffect.Resolve)+.2f*Power(DomainEffect.PainPower)-.15f*Power(DomainEffect.Pressure));
 private void Awake(){Health=maximumHealth;}
 public void Damage(float amount){if(amount<=0||float.IsNaN(amount)||Health<=0)return;float actual=amount/(1+.3f*(Power(DomainEffect.Armor)+Power(DomainEffect.Barrier)+Power(DomainEffect.Endurance)));actual=PlacedFormation.Absorb(GetComponent<CultivationInventory>(),transform.position,actual);if(actual<=0)return;Health=Mathf.Max(0,Health-actual);GetComponent<CultivationInjury>()?.ReceiveAttack(actual);}
