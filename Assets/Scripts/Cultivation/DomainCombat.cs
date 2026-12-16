@@ -47,7 +47,7 @@ case "silence":effect=DomainEffect.Silence;return true;
 case "reincarnation":effect=DomainEffect.Renewal;return true;
 case "passing":effect=DomainEffect.Wither;return true;
 default:effect=default;return false;}}
-private void Awake(){manifestation=GetComponent<DomainManifestation>();}
+private void Awake(){manifestation=GetComponent<DomainManifestation>();if(GetComponent<DomainClash>()==null)gameObject.AddComponent<DomainClash>();if(GetComponent<DomainWorldVisual>()==null)gameObject.AddComponent<DomainWorldVisual>();}
 private void Update(){
 if(playerInput&&Input.GetKeyDown(KeyCode.G)){if(manifestation.IsManifested)manifestation.Deactivate();else manifestation.Activate();}
 if(!manifestation.IsManifested){if(aura!=null&&aura.isPlaying)aura.Stop();return;}
@@ -62,9 +62,9 @@ DomainVisualProfile.Apply(aura,domain.id,effect,manifestation.Radius);
 if(!aura.isPlaying)aura.Play();
 if(Time.time<nextPulse)return;nextPulse=Time.time+1;
 var seen=new System.Collections.Generic.HashSet<IDomainCombatReceiver>();
-foreach(var hit in Physics.OverlapSphere(transform.position,manifestation.Radius,targets)){
+foreach(var hit in Physics.OverlapSphere(transform.position,GetComponent<DomainClash>().TerritoryRadius,targets)){
 foreach(var component in hit.GetComponentsInParent<MonoBehaviour>()){
-if(component is IDomainCombatReceiver receiver&&seen.Add(receiver)&&component.transform.root!=transform.root)receiver.ReceiveDomainEffect(effect,(1+(GetComponent<SeaOfMemories>()?.SeedDepth??0)*.5f)*GetComponent<DomainClash>().Against(component),2,gameObject);
+if((DomainClash.DominantAt(component.transform.position)==null||DomainClash.DominantAt(component.transform.position)==GetComponent<DomainClash>())&&component is IDomainCombatReceiver receiver&&seen.Add(receiver)&&component.transform.root!=transform.root)receiver.ReceiveDomainEffect(effect,(1+(GetComponent<SeaOfMemories>()?.SeedDepth??0)*.5f)*GetComponent<DomainClash>().Against(component),2,gameObject);
 }}
 }
 private void OnDisable(){if(aura!=null)aura.Stop();}
