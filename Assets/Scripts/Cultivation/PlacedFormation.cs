@@ -16,6 +16,7 @@ if(observer==null||!Active)return false;
 if(observer.GetComponent<CultivationInventory>()==Owner)return true;
 float distance=Vector3.Distance(observer.transform.position,transform.position);
 if(distance>(divineSense?(observer.GetComponent<SpiritualDevelopment>()?.DivineSenseRadius??12):Blueprint.radius+3))return false;
+if(Owner==null)return false;
 if(!Hidden||discovered.Contains(observer.gameObject.GetInstanceID()))return true;
 if(!divineSense)return false;
 int realm=(int)(observer.GetComponent<CultivationProgression>()?.CurrentRealm??CultivationRealm.Mortal);
@@ -33,7 +34,7 @@ if(owner==null||plan==null||plan.manual==null||!owner.Knows(plan.manual)||plan.f
 int rank=RestrictionMastery.Of(owner);
 if(rank<RestrictionMastery.Required(plan.kind))return null;
 int overlapping=0;foreach(var existing in all)if(existing.Active&&existing.Owner==owner&&Vector3.Distance(existing.transform.position,position)<existing.Blueprint.radius+plan.radius)overlapping++;
-if(overlapping>=(rank>=7?8:rank>=4?3:1))return null;
+if(overlapping>=(rank>=7?8:rank>=4?4:1))return null;
 var costs=new Dictionary<CultivationContent,int>{{plan.fuel,1}};
 foreach(var i in plan.materials){if(i.item==null||i.quantity<=0)return null;costs.TryGetValue(i.item,out int n);if(n>int.MaxValue-i.quantity)return null;costs[i.item]=n+i.quantity;}
 foreach(var i in costs)if(owner.Count(i.Key)<i.Value)return null;
