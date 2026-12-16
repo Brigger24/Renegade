@@ -22,5 +22,6 @@ GUILayout.Label("Restriction analysis | complexity "+target.Complexity);
 GUILayout.Label("Each rune rotates clockwise from the previous rune by its flow value. Source = 0.");
 for(int i=0;i<angles.Length;i++){GUILayout.BeginHorizontal();GUILayout.Label("Rune "+(i+1)+" | flow +"+links[i]+" | orientation "+angles[i]);if(GUILayout.Button("Rotate",GUILayout.Width(75))&&Time.time>=nextAction){angles[i]=(angles[i]+1)%4;nextAction=Time.time+Mathf.Max(.08f,.5f-.05f*RestrictionMastery.Of(this));}GUILayout.EndHorizontal();}
 if(GUILayout.Button("Test circuit")){if(IsSolved(target)){if(target.FinishAnalysis(this,Inventory))target=null;}else feedback="Flow is inconsistent. Recheck the rune sequence.";}
+if(target!=null&&target.IsAutonomous&&IsSolved(target)&&GUILayout.Button("Take control")){if(target.TakeControl(this,Inventory)){Inventory.GetComponent<RestrictionArchive>()?.Track(target);target=null;}}
 GUILayout.Label(feedback);if(GUILayout.Button("Leave analysis"))target=null;GUILayout.EndArea();}
 }}
