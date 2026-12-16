@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Renegade.Cultivation {
 public enum DomainEffect {Decay,Retribution,Slow,Confusion,Suppression,Bleed,Pressure,Resolve,Barrier,MentalGuard,Burn,Shock,Freeze,Recovery,Haste,Armor,Radiance,Regrowth,Pierce,SoulDrain,BloodDrain,Sleep,Fear,Fracture,Repair,Displace,Endurance,Equalize,Cleanse,Foresight,Forget,PainPower,Silence,Renewal,Wither}
 public interface IDomainCombatReceiver { void ReceiveDomainEffect(DomainEffect effect,float strength,float duration,GameObject caster); }
-[RequireComponent(typeof(DomainManifestation))]
+[RequireComponent(typeof(DomainManifestation),typeof(DomainClash))]
 public sealed class DomainCombat:MonoBehaviour {
 [SerializeField] private LayerMask targets;
 [SerializeField] private bool playerInput;
@@ -64,7 +64,7 @@ if(Time.time<nextPulse)return;nextPulse=Time.time+1;
 var seen=new System.Collections.Generic.HashSet<IDomainCombatReceiver>();
 foreach(var hit in Physics.OverlapSphere(transform.position,manifestation.Radius,targets)){
 foreach(var component in hit.GetComponentsInParent<MonoBehaviour>()){
-if(component is IDomainCombatReceiver receiver&&seen.Add(receiver)&&component.transform.root!=transform.root)receiver.ReceiveDomainEffect(effect,1+(GetComponent<SeaOfMemories>()?.SeedDepth??0)*.5f,2,gameObject);
+if(component is IDomainCombatReceiver receiver&&seen.Add(receiver)&&component.transform.root!=transform.root)receiver.ReceiveDomainEffect(effect,(1+(GetComponent<SeaOfMemories>()?.SeedDepth??0)*.5f)*GetComponent<DomainClash>().Against(component),2,gameObject);
 }}
 }
 private void OnDisable(){if(aura!=null)aura.Stop();}
