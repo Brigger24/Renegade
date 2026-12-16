@@ -10,6 +10,7 @@ private float fuelTime;
 private int creatorRank=1;
 private int creatorRealm,creatorFaction;
 private bool disabledByAnalysis;
+public event System.Action AnalysisCompleted;
 private bool Autonomous=>Blueprint!=null&&Blueprint.pureQiRestriction&&Blueprint.autonomousRestriction;
 private float MaxEnergy=>Blueprint.capacity*(1+.1f*(creatorRank-1));
 public static PlacedFormation Ancient(FormationBlueprint plan,Vector3 position,int rank,int realm,int faction){
@@ -36,7 +37,7 @@ public static IEnumerable<PlacedFormation> Detected(Component observer,bool divi
 public static bool ThreatAhead(DomainCombatBody observer,Vector3 position){foreach(var f in all){if(!f.Active||!f.Hostile(observer)||!f.Offensive||!f.CanDetect(observer,true))continue;if(Vector3.Distance(position,f.transform.position)<=f.Blueprint.radius+.5f)return true;}return false;}
 private bool Offensive=>Blueprint!=null&&(Blueprint.kind==FormationKind.Binding||Blueprint.kind==FormationKind.SwordArray||Blueprint.kind==FormationKind.LightningTrap||Blueprint.kind==FormationKind.FlameArray||Blueprint.kind==FormationKind.SoulSeal);
 public int Complexity=>creatorRank;
-internal bool FinishAnalysis(RestrictionAnalysis session,CultivationInventory actor){if(session==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;Remaining=0;disabledByAnalysis=true;actor.GetComponent<RestrictionMastery>()?.RewardAnalysis(Blueprint.kind,creatorRank);return true;}
+internal bool FinishAnalysis(RestrictionAnalysis session,CultivationInventory actor){if(session==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;Remaining=0;disabledByAnalysis=true;AnalysisCompleted?.Invoke();actor.GetComponent<RestrictionMastery>()?.RewardAnalysis(Blueprint.kind,creatorRank);return true;}
 public bool CanAnalyze(CultivationInventory actor)=>actor!=null&&actor!=Owner&&Active&&Vector3.Distance(actor.transform.position,transform.position)<=Blueprint.radius+3&&CanDetect(actor,true);
 public bool Disarm(CultivationInventory actor)=>actor!=null&&actor.GetComponent<RestrictionAnalysis>()?.Begin(this)==true;
 
@@ -44,6 +45,7 @@ public bool Active=>Blueprint!=null&&!disabledByAnalysis&&Remaining>0&&fuelTime>
 public static PlacedFormation Build(CultivationInventory owner,FormationBlueprint plan,Vector3 position){
 if(owner==null||plan==null||plan.manual==null||!owner.Knows(plan.manual)||Vector3.Distance(owner.transform.position,position)>(plan.pureQiRestriction?plan.castRange:5)||(int)owner.GetComponent<CultivationProgression>().CurrentRealm<(int)plan.minimumRealm)return null;
 int rank=RestrictionMastery.Of(owner);
+if(plan.pureQiRestriction&&plan.autonomousRestriction&&rank<4)return null;
 if(rank<RestrictionMastery.Required(plan.kind))return null;
 int overlapping=0;foreach(var existing in all)if(existing.Active&&existing.Owner==owner&&Vector3.Distance(existing.transform.position,position)<existing.Blueprint.radius+plan.radius)overlapping++;
 if(overlapping>=(rank>=7?8:rank>=4?4:1))return null;
