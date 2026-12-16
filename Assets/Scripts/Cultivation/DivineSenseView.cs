@@ -23,6 +23,7 @@ for(int i=0;i<count;i++){if(detected[i]==null)continue;var target=detected[i].Ge
 Vector3 p=cam.WorldToScreenPoint(detected[i].bounds.center);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;
 QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,(int)GetComponent<CultivationProgression>().CurrentRealm,Mathf.Clamp(12/p.z,.5f,2));GUI.color=Color.white;GUI.Label(new Rect(p.x-70,Screen.height-p.y-65,220,25),realm<0?"Unfathomable cultivation":((CultivationRealm)realm).ToString());}
 foreach(var target in distant){if(target==null||target.gameObject==gameObject||seen.Contains(target))continue;var observer=GetComponent<CultivationProgression>();int realm=target.GetComponent<QiConcealment>()?.PerceivedRealm(observer)??QiConcealment.NaturalReading((int)target.CurrentRealm,observer);float distance=Vector3.Distance(transform.position,target.transform.position);if(distance>QiRealmVisual.DetectionRadius(realm,(int)observer.CurrentRealm))continue;Vector3 p=cam.WorldToScreenPoint(target.transform.position+Vector3.up);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,(int)observer.CurrentRealm,Mathf.Clamp(30/p.z,.15f,2));}
+foreach(var formation in PlacedFormation.Detected(this,true)){Vector3 p=cam.WorldToScreenPoint(formation.transform.position);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;GUI.color=new Color(1,.7f,.25f);GUI.Label(new Rect(p.x-75,Screen.height-p.y,200,25),"Restriction: "+formation.Blueprint.kind);}
 GUI.color=old;
 }
 }}
