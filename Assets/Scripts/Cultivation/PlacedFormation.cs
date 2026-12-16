@@ -33,20 +33,22 @@ public bool Disarm(CultivationInventory actor)=>actor!=null&&actor.GetComponent<
 
 public bool Active=>Blueprint!=null&&Remaining>0&&fuelTime>0;
 public static PlacedFormation Build(CultivationInventory owner,FormationBlueprint plan,Vector3 position){
-if(owner==null||plan==null||plan.manual==null||!owner.Knows(plan.manual)||plan.fuel==null||plan.materials==null||plan.materials.Length==0||Vector3.Distance(owner.transform.position,position)>5||(int)owner.GetComponent<CultivationProgression>().CurrentRealm<(int)plan.minimumRealm)return null;
+if(owner==null||plan==null||plan.manual==null||!owner.Knows(plan.manual)||Vector3.Distance(owner.transform.position,position)>(plan.pureQiRestriction?plan.castRange:5)||(int)owner.GetComponent<CultivationProgression>().CurrentRealm<(int)plan.minimumRealm)return null;
 int rank=RestrictionMastery.Of(owner);
 if(rank<RestrictionMastery.Required(plan.kind))return null;
 int overlapping=0;foreach(var existing in all)if(existing.Active&&existing.Owner==owner&&Vector3.Distance(existing.transform.position,position)<existing.Blueprint.radius+plan.radius)overlapping++;
 if(overlapping>=(rank>=7?8:rank>=4?4:1))return null;
+if(plan.pureQiRestriction){var qi=owner.GetComponent<QiResource>();if(qi==null||!qi.TrySpend(Mathf.Max(1,plan.creationQi)))return null;}else{
+if(plan.fuel==null||plan.materials==null||plan.materials.Length==0)return null;
 var costs=new Dictionary<CultivationContent,int>{{plan.fuel,1}};
 foreach(var i in plan.materials){if(i.item==null||i.quantity<=0)return null;costs.TryGetValue(i.item,out int n);if(n>int.MaxValue-i.quantity)return null;costs[i.item]=n+i.quantity;}
 foreach(var i in costs)if(owner.Count(i.Key)<i.Value)return null;
-foreach(var i in costs)owner.Remove(i.Key,i.Value);
-var g=new GameObject("Formation "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);return f;}
+foreach(var i in costs)owner.Remove(i.Key,i.Value);}
+var g=new GameObject((plan.pureQiRestriction?"Restriction ":"Formation ")+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();f.Blueprint=plan;f.Owner=owner;f.creatorRank=rank;f.Remaining=plan.capacity*(1+.1f*(rank-1));f.fuelTime=plan.pureQiRestriction?float.PositiveInfinity:plan.secondsPerFuel;owner.GetComponent<RestrictionMastery>()?.Practice(plan.kind,20);return f;}
 private void OnEnable()=>all.Add(this);
 private void OnDisable()=>all.Remove(this);
 private float nextPulse;
-private void Update(){fuelTime=Mathf.Max(0,fuelTime-Time.deltaTime);if(!Active||Owner==null||Time.time<nextPulse)return;
+private void Update(){if(Active&&Blueprint.pureQiRestriction){var qi=Owner==null?null:Owner.GetComponent<QiResource>();if(qi==null||!qi.TrySpend(Mathf.Max(.1f,Blueprint.upkeepQiPerSecond)*Time.deltaTime)){Remaining=0;Destroy(gameObject);return;}}fuelTime=Mathf.Max(0,fuelTime-Time.deltaTime);if(!Active||Owner==null||Time.time<nextPulse)return;
 var kind=Blueprint.kind;if(kind!=FormationKind.Binding&&kind!=FormationKind.SwordArray&&kind!=FormationKind.LightningTrap&&kind!=FormationKind.FlameArray&&kind!=FormationKind.SoulSeal)return;
 var source=Owner.GetComponent<DomainCombatBody>();if(source==null)return;
 nextPulse=Time.time+Mathf.Max(.2f,Blueprint.pulseInterval);
@@ -68,7 +70,7 @@ case FormationKind.LightningTrap:target.Damage(strength);target.ApplyRestriction
 case FormationKind.FlameArray:target.Damage(strength*.75f);target.ReceiveDomainEffect(DomainEffect.Burn,strength*.1f,duration,source.gameObject);break;
 }
 }}
-public bool Refuel(CultivationInventory owner){if(owner!=Owner||Blueprint==null||Vector3.Distance(owner.transform.position,transform.position)>5||!owner.Remove(Blueprint.fuel))return false;fuelTime+=Blueprint.secondsPerFuel;return true;}
+public bool Refuel(CultivationInventory owner){if(owner==null||owner!=Owner||Blueprint==null||Blueprint.pureQiRestriction||Vector3.Distance(owner.transform.position,transform.position)>5||!owner.Remove(Blueprint.fuel))return false;fuelTime+=Blueprint.secondsPerFuel;return true;}
 private bool Covers(CultivationInventory owner,Vector3 p)=>Active&&Owner==owner&&Vector3.Distance(p,transform.position)<=Blueprint.radius;
 public static bool Has(CultivationInventory owner,Vector3 p,FormationKind kind){foreach(var f in all)if(f.Covers(owner,p)&&f.Blueprint.kind==kind)return true;return false;}
 public static float Absorb(CultivationInventory owner,Vector3 p,float damage){foreach(var f in all){if(!f.Covers(owner,p)||f.Blueprint.kind!=FormationKind.Protection)continue;float n=Mathf.Min(damage,f.Remaining);f.Remaining-=n;damage-=n;if(damage<=0)break;}return damage;}
