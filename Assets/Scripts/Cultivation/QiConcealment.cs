@@ -17,5 +17,7 @@ private void OnGUI(){if(!playerInput||!menu||GetComponent<SeaOfMemories>()?.IsIn
 [SerializeField,Range(0,7)] private int apparentRealm;
 [SerializeField,Min(0)] private float concealmentSkill=2;
 public static int NaturalReading(int actual,CultivationProgression observer){return observer==null||actual-(int)observer.CurrentRealm>=2?-1:actual;}
+public static float ReadPower(CultivationProgression target,CultivationProgression observer){if(target==null||observer==null)return -1;var mask=target.GetComponent<QiConcealment>();if(mask!=null&&mask.concealed&&(int)observer.CurrentRealm<(int)target.CurrentRealm+mask.concealmentSkill)return NaturalReading(mask.ApparentRealm,observer);return NaturalReading((int)target.CurrentRealm,observer)<0?-1:target.RealmPower;}
+public static string ReadLabel(float power){if(power<0)return "Unfathomable cultivation";int realm=Mathf.FloorToInt(power);if(realm==0)return "Mortal";if(realm==1)return "Qi Condensation "+Mathf.Clamp(Mathf.RoundToInt((power-1)*15)+1,1,15);return ((CultivationStage)Mathf.Clamp(Mathf.RoundToInt((power-realm)*4),0,3))+" "+(CultivationRealm)realm;}
 public int PerceivedRealm(CultivationProgression observer){int actual=(int)GetComponent<CultivationProgression>().CurrentRealm;if(concealed&&observer!=null&&(int)observer.CurrentRealm<actual+concealmentSkill)return NaturalReading(ApparentRealm,observer);return NaturalReading(actual,observer);}
 }}
