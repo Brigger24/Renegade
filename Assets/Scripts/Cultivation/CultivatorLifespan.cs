@@ -8,7 +8,7 @@ public sealed class CultivatorLifespan:MonoBehaviour {
 private double birth;
 private bool initialized;
 public double Age=>initialized&&WorldCultivationClock.Instance!=null?WorldCultivationClock.Instance.Year-birth:startingAge;
-public float MaximumAge=>lifespan[Mathf.Clamp((int)GetComponent<CultivationProgression>().CurrentRealm,0,lifespan.Length-1)];
+public float MaximumAge=>lifespan[Mathf.Clamp((int)GetComponent<CultivationProgression>().CurrentRealm,0,lifespan.Length-1)]*Mathf.Pow(1.15f,(int)GetComponent<CultivationProgression>().Stage);
 public bool Expired=>Age>=MaximumAge;
 public event System.Action LifeEnded;
 private bool ended;
