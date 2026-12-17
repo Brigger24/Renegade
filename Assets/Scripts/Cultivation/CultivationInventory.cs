@@ -11,9 +11,11 @@ namespace Renegade.Cultivation
         private CultivationProgression progression;
         private QiResource qi;
         private void Awake(){ progression=GetComponent<CultivationProgression>(); qi=GetComponent<QiResource>(); }
+        public long TotalUnits{get{long n=0;foreach(var e in items)n+=e.Value;return n;}}
         public int Count(CultivationContent item)=>item!=null && items.TryGetValue(item,out int n)?n:0;
         public bool Add(CultivationContent item,int count=1)
         {
+            if(GetComponent<SpatialPouch>() is SpatialPouch pouch&&(!pouch.Accessible||TotalUnits+count>pouch.Capacity))return false;
             if(item==null || count<=0 || item.uniqueStoryItem || Count(item)>int.MaxValue-count)return false;
             items[item]=Count(item)+count; return true;
         }
