@@ -1,6 +1,6 @@
 using UnityEngine;
 namespace Renegade.Cultivation {
-[RequireComponent(typeof(SpiritualDevelopment))]
+[RequireComponent(typeof(SpiritualDevelopment),typeof(CultivationProgression))]
 public sealed class DivineSenseView:MonoBehaviour {
 [SerializeField] private LayerMask detectableLayers;
 private bool active;
@@ -19,10 +19,10 @@ Color old=GUI.color;GUI.color=new Color(.12f,.4f,.65f,.18f);GUI.DrawTexture(new 
 for(int x=0;x<16;x++)for(int y=0;y<9;y++){float sx=(x+.5f)*Screen.width/16,sy=(y+.5f)*Screen.height/9;var ray=cam.ScreenPointToRay(new Vector3(sx,sy,0));float q=AmbientQiField.Sample(ray.GetPoint(20));GUI.color=new Color(.3f,.8f,1,Mathf.Clamp(q*.12f,.025f,.55f));GUI.DrawTexture(new Rect(sx-3,Screen.height-sy-3,6,6),Texture2D.whiteTexture);}
 GUI.color=Color.white;GUI.Label(new Rect(20,190,350,25),"Divine Sense | Ambient Qi: "+AmbientQiField.Sample(transform.position).ToString("F2"));
 var seen=new System.Collections.Generic.HashSet<CultivationProgression>();
-for(int i=0;i<count;i++){if(detected[i]==null)continue;var target=detected[i].GetComponentInParent<CultivationProgression>();if(target==null||target.gameObject==gameObject||!seen.Add(target))continue;int realm=target.GetComponent<QiConcealment>()?.PerceivedRealm(GetComponent<CultivationProgression>())??QiConcealment.NaturalReading((int)target.CurrentRealm,GetComponent<CultivationProgression>());
+for(int i=0;i<count;i++){if(detected[i]==null)continue;var target=detected[i].GetComponentInParent<CultivationProgression>();if(target==null||target.gameObject==gameObject||!seen.Add(target))continue;float realm=QiConcealment.ReadPower(target,GetComponent<CultivationProgression>());
 Vector3 p=cam.WorldToScreenPoint(detected[i].bounds.center);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;
-QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,(int)GetComponent<CultivationProgression>().CurrentRealm,Mathf.Clamp(12/p.z,.5f,2));GUI.color=Color.white;GUI.Label(new Rect(p.x-70,Screen.height-p.y-65,220,25),realm<0?"Unfathomable cultivation":((CultivationRealm)realm).ToString());}
-foreach(var target in distant){if(target==null||target.gameObject==gameObject||seen.Contains(target))continue;var observer=GetComponent<CultivationProgression>();int realm=target.GetComponent<QiConcealment>()?.PerceivedRealm(observer)??QiConcealment.NaturalReading((int)target.CurrentRealm,observer);float distance=Vector3.Distance(transform.position,target.transform.position);if(distance>QiRealmVisual.DetectionRadius(realm,(int)observer.CurrentRealm))continue;Vector3 p=cam.WorldToScreenPoint(target.transform.position+Vector3.up);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,(int)observer.CurrentRealm,Mathf.Clamp(30/p.z,.15f,2));}
+QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,GetComponent<CultivationProgression>().RealmPower,Mathf.Clamp(12/p.z,.5f,2));GUI.color=Color.white;GUI.Label(new Rect(p.x-70,Screen.height-p.y-65,220,25),QiConcealment.ReadLabel(realm));}
+foreach(var target in distant){if(target==null||target.gameObject==gameObject||seen.Contains(target))continue;var observer=GetComponent<CultivationProgression>();float realm=QiConcealment.ReadPower(target,observer);float distance=Vector3.Distance(transform.position,target.transform.position);if(distance>QiRealmVisual.DetectionRadius(realm,observer.RealmPower))continue;Vector3 p=cam.WorldToScreenPoint(target.transform.position+Vector3.up);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;QiRealmVisual.Draw(new Vector2(p.x,Screen.height-p.y),realm,observer.RealmPower,Mathf.Clamp(30/p.z,.15f,2));GUI.Label(new Rect(p.x-100,Screen.height-p.y-65,240,25),QiConcealment.ReadLabel(realm));}
 foreach(var formation in PlacedFormation.Detected(this,true)){Vector3 p=cam.WorldToScreenPoint(formation.transform.position);if(p.z<=0||p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)continue;GUI.color=new Color(1,.7f,.25f);GUI.Label(new Rect(p.x-75,Screen.height-p.y,200,25),"Restriction: "+formation.Blueprint.kind);}
 GUI.color=old;
 }
