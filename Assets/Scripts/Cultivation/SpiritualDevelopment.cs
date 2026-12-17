@@ -8,7 +8,7 @@ private readonly Dictionary<CultivationContent,int> refinement=new Dictionary<Cu
 public float AgeYears {get;private set;}=18;
 public int AncientGodStars {get;private set;}
 public float AncientGodEnergy {get;private set;}
-public float DivineSenseRadius=>(5f+10f*(int)GetComponent<CultivationProgression>().CurrentRealm)*(GetComponent<CultivationInjury>()?.SoulMultiplier ?? 1f);
+public float DivineSenseRadius=>(5f+10f*GetComponent<CultivationProgression>().RealmPower)*(GetComponent<CultivationInjury>()?.SoulMultiplier ?? 1f);
 public float Mastery(CultivationContent item)=>item!=null && mastery.TryGetValue(item,out float v)?v:0;
 public void RecordTechniqueUse(CultivationContent item){if(item!=null && item.kind==ContentKind.CombatTechnique)mastery[item]=Mathf.Clamp01(Mastery(item)+.01f);}
 public int Refinement(CultivationContent item)=>item!=null && refinement.TryGetValue(item,out int n)?n:0;
