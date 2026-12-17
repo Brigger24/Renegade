@@ -25,6 +25,7 @@ default:return null;
 }}
 public bool Begin(){
 if(running || GetComponent<CultivationInjury>()?.IsHealing==true || !progression.CanAttemptBreakthrough)return false;
+if((int)progression.CurrentRealm>=2&&progression.Stage!=CultivationStage.Peak)return progression.CompletePrototypeBreakthrough();
 source=progression.CurrentRealm; stages=Stages(source); if(stages==null)return false;
 var sea=GetComponent<SeaOfMemories>();
 if(source==CultivationRealm.CoreFormation && (sea==null || !sea.HasTheory))return false;
@@ -48,7 +49,7 @@ private void OnGUI(){
 var med=GetComponent<MeditationController>();
 if(!running){
 if((int)progression.CurrentRealm>=2 && progression.CanAttemptBreakthrough && (med==null || !med.IsMeditating || GetComponent<SeaOfMemories>()?.IsInside==true))
-if(GUI.Button(new Rect(20,140,260,35),"Attempt major breakthrough"))Begin();
+if(GUI.Button(new Rect(20,140,260,35),progression.Stage==CultivationStage.Peak?"Attempt major breakthrough":"Advance cultivation stage"))Begin();
 return;
 }
 float x=Screen.width/2f-180,y=Screen.height/2f-100;
