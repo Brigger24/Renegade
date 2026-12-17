@@ -13,7 +13,7 @@ private void LateUpdate(){if(!domain.IsManifested){if(boundary!=null)boundary.en
 private void OnDestroy(){if(material!=null)Destroy(material);}
 public float Integrity{get;private set;}=1;
 public float Pressure{get;private set;}
-public float Power=>Mathf.Pow(1.7f,(int)GetComponent<CultivationProgression>().CurrentRealm-5)*(1+Mathf.Max(0,GetComponent<SeaOfMemories>()?.SeedDepth??0))*(GetComponent<CultivationInjury>()?.SoulMultiplier??1);
+public float Power=>CultivationPower.Ratio(CultivationPower.Rating(this),5)*(1+Mathf.Max(0,GetComponent<SeaOfMemories>()?.SeedDepth??0))*(GetComponent<CultivationInjury>()?.SoulMultiplier??1);
 public bool CanManifest=>Time.time>=recoveryUntil;
 public float TerritoryRadius=>domain.Radius*Mathf.Lerp(.25f,1,Integrity)/(1+.25f*Pressure);
 public static DomainClash DominantAt(Vector3 position){DomainClash best=null;float score=0;foreach(var d in all){if(!d.domain.IsManifested)continue;float distance=Vector3.Distance(position,d.transform.position);if(distance>=d.TerritoryRadius)continue;float value=d.Power*d.Integrity*(1-distance/d.TerritoryRadius);if(value>score){best=d;score=value;}}return best;}
