@@ -49,7 +49,7 @@ case "passing":effect=DomainEffect.Wither;return true;
 default:effect=default;return false;}}
 private void Awake(){manifestation=GetComponent<DomainManifestation>();if(GetComponent<DomainClash>()==null)gameObject.AddComponent<DomainClash>();if(GetComponent<DomainWorldVisual>()==null)gameObject.AddComponent<DomainWorldVisual>();}
 private void Update(){
-if(playerInput&&Input.GetKeyDown(KeyCode.G)){if(manifestation.IsManifested)manifestation.Deactivate();else manifestation.Activate();}
+if(playerInput&&GameInput.GetKeyDown(KeyCode.G)){if(manifestation.IsManifested)manifestation.Deactivate();else manifestation.Activate();}
 if(!manifestation.IsManifested){if(aura!=null&&aura.isPlaying)aura.Stop();return;}
 var domain=GetComponent<DomainInsight>().ActiveDomain;
 if(domain==null||!TryEffect(domain.id,out var effect))return;

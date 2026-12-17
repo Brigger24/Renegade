@@ -27,12 +27,12 @@ private float MaxEnergy=>Blueprint.capacity*(1+.1f*(creatorRank-1));
 public static PlacedFormation Ancient(FormationBlueprint plan,Vector3 position,int rank,int realm,int faction){
 if(plan==null||!plan.pureQiRestriction||!plan.autonomousRestriction)return null;
 var g=new GameObject("Ancient restriction "+plan.kind);g.transform.position=position;var f=g.AddComponent<PlacedFormation>();g.AddComponent<RestrictionVisual>();f.Blueprint=plan;f.bornYear=WorldCultivationClock.Instance?.Year??0;f.creatorRank=Mathf.Clamp(rank,1,8);f.creatorRealm=Mathf.Clamp(realm,0,7);f.creatorFaction=faction;f.Remaining=f.MaxEnergy;f.fuelTime=float.PositiveInfinity;return f;}
-private readonly Dictionary<int,float> safeUntil=new Dictionary<int,float>();
-internal bool OpenPassage(RestrictionAnalysis session,CultivationInventory actor){if(actor==null||session==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;safeUntil[actor.gameObject.GetInstanceID()]=Time.time+30;return true;}
-private bool Hostile(DomainCombatBody target)=>target!=null&&(!safeUntil.TryGetValue(target.gameObject.GetInstanceID(),out float until)||Time.time>=until)&&(Owner!=null?Owner.GetComponent<DomainCombatBody>()?.IsHostileTo(target)==true:Autonomous&&target.Faction!=creatorFaction);
+private readonly Dictionary<EntityId,float> safeUntil=new Dictionary<EntityId,float>();
+internal bool OpenPassage(RestrictionAnalysis session,CultivationInventory actor){if(actor==null||session==null||session.gameObject!=actor.gameObject||!session.IsSolved(this)||!CanAnalyze(actor))return false;safeUntil[actor.gameObject.GetEntityId()]=Time.time+30;return true;}
+private bool Hostile(DomainCombatBody target)=>target!=null&&(!safeUntil.TryGetValue(target.gameObject.GetEntityId(),out float until)||Time.time>=until)&&(Owner!=null?Owner.GetComponent<DomainCombatBody>()?.IsHostileTo(target)==true:Autonomous&&target.Faction!=creatorFaction);
 
 private bool triggered;
-private readonly HashSet<int> discovered=new HashSet<int>();
+private readonly HashSet<EntityId> discovered=new HashSet<EntityId>();
 public bool Hidden=>Blueprint!=null&&Blueprint.kind!=FormationKind.Concealment&&Has(Owner,transform.position,FormationKind.Concealment)&&!triggered;
 public bool CanDetect(Component observer,bool divineSense){
 if(observer==null||!Active)return false;
@@ -40,7 +40,7 @@ if(Owner!=null&&observer.GetComponent<CultivationInventory>()==Owner)return true
 float distance=Vector3.Distance(observer.transform.position,transform.position);
 if(distance>(divineSense?(observer.GetComponent<SpiritualDevelopment>()?.DivineSenseRadius??12):Blueprint.radius+3))return false;
 if(Owner==null&&!Autonomous)return false;
-if(!Hidden||discovered.Contains(observer.gameObject.GetInstanceID()))return true;
+if(!Hidden||discovered.Contains(observer.gameObject.GetEntityId()))return true;
 if(!divineSense)return false;
 int realm=(int)(observer.GetComponent<CultivationProgression>()?.CurrentRealm??CultivationRealm.Mortal);
 int ownerRealm=Autonomous?creatorRealm:(int)(Owner.GetComponent<CultivationProgression>()?.CurrentRealm??CultivationRealm.Mortal);
@@ -80,7 +80,7 @@ var seen=new HashSet<DomainCombatBody>();
 foreach(var hit in Physics.OverlapSphere(transform.position,Blueprint.radius,Blueprint.targets)){
 var target=hit.GetComponentInParent<DomainCombatBody>();if(target==null||target.Health<=0||!Hostile(target)||!seen.Add(target))continue;
 float cost=Mathf.Max(.1f,Blueprint.energyPerTarget);if(Remaining<cost)break;
-Remaining-=cost;triggered=true;discovered.Add(target.gameObject.GetInstanceID());if(Owner!=null)Owner.GetComponent<RestrictionMastery>()?.Practice(kind,25);
+Remaining-=cost;triggered=true;discovered.Add(target.gameObject.GetEntityId());if(Owner!=null)Owner.GetComponent<RestrictionMastery>()?.Practice(kind,25);
 int ownerRealm=Autonomous?creatorRealm:(int)Owner.GetComponent<CultivationProgression>().CurrentRealm;
 var targetProgress=target.GetComponent<CultivationProgression>();int targetRealm=targetProgress==null?0:(int)targetProgress.CurrentRealm;
 float resistance=Mathf.Pow(.5f,Mathf.Max(0,targetRealm-ownerRealm));

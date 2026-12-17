@@ -5,8 +5,8 @@ private static readonly Color[] colors={Color.clear,new Color(.4f,.8f,1),new Col
 public static float RelativeSize(float realm,float observerRealm)=>realm<0?12f:realm==0?0f:Mathf.Clamp(Mathf.Pow(2.5f,realm-observerRealm),.2f,5f);
 private static Texture2D glow;
 private static Texture2D Glow(){if(glow!=null)return glow;glow=new Texture2D(64,64,TextureFormat.RGBA32,false);glow.hideFlags=HideFlags.HideAndDontSave;for(int y=0;y<64;y++)for(int x=0;x<64;x++){float d=Vector2.Distance(new Vector2(x,y),new Vector2(31.5f,31.5f))/31.5f;glow.SetPixel(x,y,new Color(1,1,1,Mathf.Pow(Mathf.Clamp01(1-d),2)));}glow.Apply();return glow;}
-public static float DetectionRadius(int realm,int observerRealm)=>realm<0?1200f:realm==0?0:60f*RelativeSize(realm,observerRealm);
-public static void Draw(Vector2 p,int realm,int observerRealm,float scale){
+public static float DetectionRadius(float realm,float observerRealm)=>realm<0?1200f:realm==0?0:60f*RelativeSize(realm,observerRealm);
+public static void Draw(Vector2 p,float realm,float observerRealm,float scale){
 if(realm==0)return;
 Color c=realm<0?new Color(.85f,.85f,.9f):colors[Mathf.Clamp(Mathf.FloorToInt(realm),0,7)];
 float radius=RelativeSize(realm,observerRealm);

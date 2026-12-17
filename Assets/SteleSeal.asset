@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1828d4387176a034392e7983d50b865e, type: 3}
+  m_Name: SteleSeal
+  m_EditorClassIdentifier: Assembly-CSharp::Renegade.Cultivation.FormationBlueprint
+  kind: 2
+  pureQiRestriction: 1
+  autonomousRestriction: 1
+  autonomousCreationQi: 80
+  ambientRechargeRate: 2
+  creationQi: 25
+  upkeepQiPerSecond: 0.5
+  castRange: 15
+  minimumRealm: 0
+  manual: {fileID: 0}
+  fuel: {fileID: 0}
+  materials: []
+  radius: 2
+  capacity: 150
+  secondsPerFuel: 300
+  pulseInterval: 2
+  power: 15
+  energyPerTarget: 5
+  targets:
+    serializedVersion: 2
+    m_Bits: 4294967295

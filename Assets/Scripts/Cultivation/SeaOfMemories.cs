@@ -72,19 +72,19 @@ var cam=new GameObject("Inner camera");cam.transform.SetParent(world.transform,f
 for(int i=0;i<archive.memories.Count;i++){var orb=GameObject.CreatePrimitive(PrimitiveType.Sphere);orb.name=archive.memories[i].title;orb.transform.SetParent(world.transform,false);float a=i*2.39996f;float radius=3+Mathf.Sqrt(i)*1.5f;orb.transform.localPosition=new Vector3(Mathf.Cos(a)*radius,1.5f,Mathf.Sin(a)*radius);orbs.Add(orb.transform);orb.transform.localScale=Vector3.one*.45f;Destroy(orb.GetComponent<Collider>());}
 var line=new GameObject("Memory connections");line.transform.SetParent(world.transform,false);links=line.AddComponent<LineRenderer>();links.startWidth=.035f;links.endWidth=.035f;links.startColor=Color.cyan;links.endColor=Color.cyan;links.positionCount=0;yaw=0;selected.Clear();selectedInsights.Clear();cinematic=world.AddComponent<MemoryEnlightenment>();BuildInsights();if(HasSeed)cinematic.Manifest(SeedDomain);ApplySpace();return true;}
 public void Exit(){revising=false;if(world!=null)Destroy(world);world=null;edges.Clear();orbs.Clear();insights.Clear();selectedInsights.Clear();cinematic=null;links=null;replay=null;recorded=null;replayIndex=-1;if(outerCamera!=null)outerCamera.enabled=outerEnabled;selected.Clear();}
-private void Update(){var med=GetComponent<MeditationController>();if(IsInside&&(med==null||!med.IsMeditating)){Exit();return;}if(playerInput&&Input.GetKeyDown(KeyCode.I)){if(IsInside)Exit();else Enter();}
+private void Update(){var med=GetComponent<MeditationController>();if(IsInside&&(med==null||!med.IsMeditating)){Exit();return;}if(playerInput&&GameInput.GetKeyDown(KeyCode.I)){if(IsInside)Exit();else Enter();}
 if(!IsInside||!playerInput)return;
-if(Input.GetKeyDown(KeyCode.Escape)){Exit();return;}
+if(GameInput.GetKeyDown(KeyCode.Escape)){Exit();return;}
 if(cinematic!=null&&cinematic.Busy)return;
-if(Input.GetMouseButton(1))yaw+=Input.GetAxis("Mouse X")*3;
+if(GameInput.GetMouseButton(1))yaw+=GameInput.GetAxis("Mouse X")*3;
 innerCamera.transform.rotation=Quaternion.Euler(12,yaw,0);
 Vector3 forward=Quaternion.Euler(0,yaw,0)*Vector3.forward;
 Vector3 right=Quaternion.Euler(0,yaw,0)*Vector3.right;
-Vector3 p=innerCamera.transform.localPosition+(forward*Input.GetAxisRaw("Vertical")+right*Input.GetAxisRaw("Horizontal"))*4*Time.deltaTime;
+Vector3 p=innerCamera.transform.localPosition+(forward*GameInput.GetAxisRaw("Vertical")+right*GameInput.GetAxisRaw("Horizontal"))*4*Time.deltaTime;
 p.y=3;innerCamera.transform.localPosition=Vector3.ClampMagnitude(p,Mathf.Max(18,5+Mathf.Sqrt(orbs.Count)*2));
 if(DaoOnly)return;
-if(Input.GetKeyDown(KeyCode.E)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}if(nearest>=0){Replay(nearest);}}
-if(Input.GetKeyDown(KeyCode.F)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}int insight=-1;for(int j=0;j<insights.Count;j++){float d=Vector3.Distance(innerCamera.transform.position,insights[j].position);if(d<distance){distance=d;insight=j;}}if(insight>=0)ToggleInsight(insight);else if(nearest>=0)ToggleMemory(nearest);}
+if(GameInput.GetKeyDown(KeyCode.E)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}if(nearest>=0){Replay(nearest);}}
+if(GameInput.GetKeyDown(KeyCode.F)){int nearest=-1;float distance=4;for(int i=0;i<orbs.Count;i++){float d=Vector3.Distance(innerCamera.transform.position,orbs[i].position);if(d<distance){distance=d;nearest=i;}}int insight=-1;for(int j=0;j<insights.Count;j++){float d=Vector3.Distance(innerCamera.transform.position,insights[j].position);if(d<distance){distance=d;insight=j;}}if(insight>=0)ToggleInsight(insight);else if(nearest>=0)ToggleMemory(nearest);}
 DrawConnections();
 if(replay!=null&&recorded==null&&Time.time>=replayUntil)Destroy(replay);
 }

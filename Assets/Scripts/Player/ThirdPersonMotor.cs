@@ -37,8 +37,8 @@ namespace Renegade.Player
 
         private void MoveRelativeToCamera()
         {
-            float horizontal = Input.GetAxisRaw("Horizontal");
-            float vertical = Input.GetAxisRaw("Vertical");
+            float horizontal = GameInput.GetAxisRaw("Horizontal");
+            float vertical = GameInput.GetAxisRaw("Vertical");
             Vector3 input = Vector3.ClampMagnitude(new Vector3(horizontal, 0f, vertical), 1f);
 
             Vector3 forward = cameraTransform.forward;
@@ -57,7 +57,7 @@ namespace Renegade.Player
                     transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
             }
 
-            float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
+            float speed = GameInput.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
             controller.Move(direction * speed * (GetComponent<Renegade.Cultivation.DomainCombatBody>()?.MovementMultiplier ?? 1f) * Time.deltaTime);
         }
 
@@ -72,7 +72,7 @@ namespace Renegade.Player
 
         private void TryJump()
         {
-            if (GetComponent<Renegade.Cultivation.DomainCombatBody>()?.IsBound != true && controller.isGrounded && Input.GetButtonDown("Jump"))
+            if (GetComponent<Renegade.Cultivation.DomainCombatBody>()?.IsBound != true && controller.isGrounded && GameInput.GetButtonDown("Jump"))
                 verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
     }

@@ -1,0 +1,25 @@
+/Library/
+/Temp/
+/Obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/Backups/
+/MemoryCaptures/
+/Recordings/
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.unitypackage
+*.blend[0-9]*
+.DS_Store
+
+# Local MCP Roslyn dependencies
+/Assets/Plugins/Roslyn/
+/Assets/Plugins/Roslyn.meta

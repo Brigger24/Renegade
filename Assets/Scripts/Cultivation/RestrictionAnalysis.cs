@@ -5,7 +5,7 @@ public sealed class RestrictionAnalysis:MonoBehaviour {
 [SerializeField] private bool playerInput;
 private PlacedFormation target;
 private int[] links,angles,solution;
-private int selected;
+public bool IsAnalyzing => target != null;
 private Vector2 scroll;
 private float nextAction;
 private string feedback="";
@@ -13,11 +13,11 @@ private CultivationInventory Inventory=>GetComponent<CultivationInventory>();
 public bool Begin(PlacedFormation formation){
 if(target!=null||formation==null||!formation.CanAnalyze(Inventory))return false;
 target=formation;int n=3+formation.Complexity*2;links=new int[n];angles=new int[n];solution=new int[n];
-var random=new System.Random(formation.GetInstanceID());
+var random=new System.Random(formation.GetEntityId().GetHashCode());
 for(int i=0;i<n;i++){links[i]=random.Next(1,4);angles[i]=random.Next(0,4);solution[i]=((i==0?0:solution[i-1])+links[i])%4;}
-selected=0;feedback="Trace the flow from the source.";return true;}
+feedback="Trace the flow from the source.";return true;}
 public bool IsSolved(PlacedFormation formation){if(target!=formation||angles==null)return false;for(int i=0;i<angles.Length;i++)if(angles[i]!=solution[i])return false;return true;}
-private void Update(){if(target!=null&&!target.CanAnalyze(Inventory))target=null;if(!playerInput)return;if(Input.GetKeyDown(KeyCode.Escape))target=null;if(Input.GetKeyDown(KeyCode.R)&&target==null){PlacedFormation nearest=null;float best=float.MaxValue;foreach(var f in PlacedFormation.Detected(this,true)){float d=Vector3.Distance(transform.position,f.transform.position);if(f.CanAnalyze(Inventory)&&d<best){nearest=f;best=d;}}if(nearest!=null)Begin(nearest);}}
+private void Update(){if(target!=null&&!target.CanAnalyze(Inventory))target=null;if(!playerInput)return;if(GameInput.GetKeyDown(KeyCode.Escape))target=null;if(GameInput.GetKeyDown(KeyCode.R)&&target==null){PlacedFormation nearest=null;float best=float.MaxValue;foreach(var f in PlacedFormation.Detected(this,true)){float d=Vector3.Distance(transform.position,f.transform.position);if(f.CanAnalyze(Inventory)&&d<best){nearest=f;best=d;}}if(nearest!=null)Begin(nearest);}}
 private void OnGUI(){if(!playerInput||target==null)return;GUILayout.BeginArea(new Rect(20,40,Mathf.Min(440,Screen.width-40),Screen.height-60),GUI.skin.box);
 GUILayout.Label("Restriction analysis | complexity "+target.Complexity);
 GUILayout.Label("Each rune rotates clockwise from the previous rune by its flow value. Source = 0.");

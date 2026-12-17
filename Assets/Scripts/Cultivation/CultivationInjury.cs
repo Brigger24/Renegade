@@ -23,7 +23,7 @@ private void Awake(){if(string.IsNullOrWhiteSpace(persistentId))return;try{state
 private void Save(){if(!string.IsNullOrWhiteSpace(persistentId)){PlayerPrefs.SetString(Key,JsonUtility.ToJson(state));PlayerPrefs.Save();}}
 public void ReceiveAttack(float damage){
 if(damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return;
-foreach(var ward in FindObjectsByType<MeditationWard>(FindObjectsSortMode.None)){damage=ward.Absorb(transform.position,damage);if(damage<=0)return;}
+foreach(var ward in FindObjectsByType<MeditationWard>()){damage=ward.Absorb(transform.position,damage);if(damage<=0)return;}
 var trial=GetComponent<MajorBreakthroughTrial>();var med=GetComponent<MeditationController>();
 if(trial!=null&&trial.IsRunning){trial.Interrupt();ApplyBacklash(damage/Mathf.Max(1,injuryScale));}
 else if(med!=null&&med.IsMeditating){state.body=Mathf.Clamp01(state.body+damage/injuryScale*.2f);Save();}

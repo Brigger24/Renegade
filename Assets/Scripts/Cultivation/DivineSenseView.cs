@@ -10,8 +10,8 @@ private CultivationProgression[] distant=new CultivationProgression[0];
 private float nextScan;
 public bool Active=>active;
 private void Update(){
-if(Input.GetKeyDown(KeyCode.V))active=!active;
-if(active&&Time.time>=nextScan){nextScan=Time.time+.5f;distant=FindObjectsByType<CultivationProgression>(FindObjectsSortMode.None);count=Physics.OverlapSphereNonAlloc(transform.position,GetComponent<SpiritualDevelopment>().DivineSenseRadius,detected,detectableLayers);}
+if(GameInput.GetKeyDown(KeyCode.V))active=!active;
+if(active&&Time.time>=nextScan){nextScan=Time.time+.5f;distant=FindObjectsByType<CultivationProgression>();count=Physics.OverlapSphereNonAlloc(transform.position,GetComponent<SpiritualDevelopment>().DivineSenseRadius,detected,detectableLayers);}
 }
 private void OnGUI(){
 var cam=Camera.main;if(!active||cam==null||GetComponent<SeaOfMemories>()?.IsInside==true)return;

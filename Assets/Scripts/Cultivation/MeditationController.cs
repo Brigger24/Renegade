@@ -47,7 +47,7 @@ return Mathf.Lerp(passiveEfficiency,1f,Concentration);
         {
             if (!IsMeditating) return;
 
-            if (Input.GetKeyDown(KeyCode.Escape) && GetComponent<SeaOfMemories>()?.IsInside != true && GetComponent<MajorBreakthroughTrial>()?.IsRunning != true)
+            if (GameInput.GetKeyDown(KeyCode.Escape) && GetComponent<SeaOfMemories>()?.IsInside != true && GetComponent<MajorBreakthroughTrial>()?.IsRunning != true)
             {
                 EndMeditation();
                 return;

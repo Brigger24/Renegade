@@ -20,7 +20,7 @@ namespace Renegade.Cultivation
         }
         private void Update()
         {
-            if(running && Input.GetKeyDown(KeyCode.Escape)) Finish();
+            if(running && GameInput.GetKeyDown(KeyCode.Escape)) Finish();
         }
         private void OnGUI()
         {

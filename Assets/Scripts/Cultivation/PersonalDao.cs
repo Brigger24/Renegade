@@ -47,3 +47,4 @@ foreach(var i in e.Interpretations){affinity.TryGetValue(domainId+":"+i,out floa
 return true;
 }
 }
+}

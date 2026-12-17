@@ -40,7 +40,7 @@ index=0;energy=0;stability=.75f;running=true;return true;
 }
 private void Update(){
 if(!running)return;
-if(Input.GetKeyDown(KeyCode.Escape)){running=false;return;}
+if(GameInput.GetKeyDown(KeyCode.Escape)){running=false;return;}
 if(progression.CurrentRealm!=source){running=false;return;}
 stability=Mathf.Clamp01(stability-Time.deltaTime*.035f);
 if(stability<=0){running=false;GetComponent<CultivationInjury>()?.ApplyBacklash(.35f);}

@@ -23,7 +23,7 @@ namespace Renegade.Cultivation
             if (meditationController == null || meditationController.IsMeditating)
                 return;
 
-            if (Input.GetKeyDown(interactKey))
+            if (GameInput.GetKeyDown(interactKey))
                 TryBeginMeditation();
         }
 

@@ -24,7 +24,7 @@ if(Time.unscaledTime<next)return;next=Time.unscaledTime+.1f;
 if(GetComponent<SeaOfMemories>()?.IsInside==true)return;
 var f=new Frame{time=Time.unscaledTime,ambient=RenderSettings.ambientLight,fog=RenderSettings.fogColor,fogEnabled=RenderSettings.fog,fogDensity=RenderSettings.fogDensity};
 cues.RemoveAll(c=>c.time<f.time-20);
-foreach(var a in FindObjectsByType<MemoryReplayActor>(FindObjectsSortMode.None)){
+foreach(var a in FindObjectsByType<MemoryReplayActor>()){
 if(string.IsNullOrEmpty(a.actorId)||Vector3.Distance(transform.position,a.transform.position)>radius||f.poses.Count>=64)continue;
 var p=new Pose{id=a.actorId,resource=a.visualResource,position=a.transform.position,rotation=a.transform.rotation};
 if(a.animator!=null&&a.animator.layerCount>0){var st=a.animator.GetCurrentAnimatorStateInfo(0);p.animation=st.fullPathHash;p.normalizedTime=st.normalizedTime;}

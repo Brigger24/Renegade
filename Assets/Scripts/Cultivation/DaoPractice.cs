@@ -20,7 +20,7 @@ public float EssenceDepth {get;private set;}
 private string Key=>"Renegade.Dao."+persistentId;
 private void Awake(){dao=GetComponent<PersonalDao>();insight=GetComponent<DomainInsight>();Load();}
 private void Update(){
-if(playerControlled){if(Input.GetKeyDown(KeyCode.B))open=!open;return;}
+if(playerControlled){if(GameInput.GetKeyDown(KeyCode.B))open=!open;return;}
 if(Time.time<nextNpc||npcExperiences==null||npcExperiences.Length==0)return;
 nextNpc=Time.time+npcInterval;
 dao.Witness("npc:"+npcCount++,npcExperiences[UnityEngine.Random.Range(0,npcExperiences.Length)],.04f);

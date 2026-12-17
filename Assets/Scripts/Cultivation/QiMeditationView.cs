@@ -42,8 +42,8 @@ namespace Renegade.Cultivation
                 for(int i=0;i<streams.Length;i++) Spawn(i);
             }
             if(GetComponent<SeaOfMemories>()?.IsInside==true || GetComponent<MajorBreakthroughTrial>()?.IsRunning==true){grabbed=-1;return;}
-            Vector2 mouse = new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
-            if(Input.GetMouseButtonDown(0))
+            Vector2 mouse = new Vector2(GameInput.mousePosition.x,Screen.height-GameInput.mousePosition.y);
+            if(GameInput.GetMouseButtonDown(0))
             {
                 float best = 30f;
                 for(int i=0;i<streams.Length;i++)
@@ -52,8 +52,8 @@ namespace Renegade.Cultivation
                     if(d<best) { best=d; grabbed=i; }
                 }
             }
-            if(grabbed>=0 && Input.GetMouseButton(0)) streams[grabbed]=mouse;
-            if(grabbed>=0 && Input.GetMouseButtonUp(0))
+            if(grabbed>=0 && GameInput.GetMouseButton(0)) streams[grabbed]=mouse;
+            if(grabbed>=0 && GameInput.GetMouseButtonUp(0))
             {
                 if(Vector2.Distance(mouse,Center)<42f) meditation.RegisterStreamDelivery();
                 Spawn(grabbed);
